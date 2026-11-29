@@ -179,3 +179,76 @@
     | dot11.inferred.max_candidates | Most stations kept waiting |
     | dot11.inferred.promoted | Stations that became inferred clients |
     | dot11.inferred.evicted | Waiting stations dropped because the table was full |
+
+-
+  name: "Wi-Fi client rate history"
+  uri: "/phy/phy80211/by-key/{DEVICEKEY}/rate_history"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  added: "after 2026-10-R1"
+  types: ["anyjson"]
+  uriparameters:
+    - {name: "DEVICEKEY", type: "string", description: "Kismet device key of a Wi-Fi client"}
+  jsonparameters:
+    - {auto: "fields"}
+  docs: |
+    The uplink and downlink PHY rate history of a Wi-Fi client, when
+    [`dot11_rate_history`](/docs/readme/tuning/tuning/) is on: the last hour by minute and the last day
+    by hour.
+
+    A known device without a history, or any device while the history is off, returns `{}`.  Otherwise
+    the response is a dictionary of `dot11.rate_history.server_time` (the server time of the request)
+    and `dot11.rate_history.uplink` and `dot11.rate_history.downlink`, one per direction:
+
+    | Field | Description |
+    | ----- | ----------- |
+    | dot11.rate_history.last_time | Capture time of the newest counted frame |
+    | dot11.rate_history.minute | The last hour, 60 buckets of 60 seconds |
+    | dot11.rate_history.hour | The last day, 24 buckets of 3600 seconds |
+    | dot11.rate_history.late | Frames dropped for a capture time before the previous minute |
+    | dot11.rate_history.future | Frames dropped for a capture time more than 5 minutes past the server clock |
+    | dot11.rate_history.invalid | Frames dropped for a capture time at or before 2000-01-01 |
+    | dot11.rate_history.unrated | Frames with no computable rate |
+
+    `minute` and `hour` each hold `dot11.rate_history.start` (capture time of the first bucket),
+    `dot11.rate_history.step` (seconds per bucket), and these arrays, oldest first, ending at the bucket
+    of the newest counted frame (all prefixed `dot11.rate_history.`):
+
+    | Field | Description |
+    | ----- | ----------- |
+    | frames | Frames counted in the bucket |
+    | mean_kbps, max_kbps | Mean and highest rate |
+    | mode | Most common rate's PHY: 0 none, 1 legacy, 2 HT, 3 VHT, 4 HE, 5 EHT, 6 S1G |
+    | mcs, nss | Most common rate's MCS and spatial streams |
+    | bw_mhz | Most common rate's channel width, 0 unknown |
+    | ru_code | Most common rate's resource unit, 0 the whole channel |
+    | gi_ns | Most common rate's guard interval |
+
+    Empty buckets are all 0.  The most common rate is exact for a bucket with up to 8 distinct rates;
+    with more, it is one of the most frequent.  Buckets follow capture time, not the server clock: a
+    replayed capture gives the history of when it was captured.
+  responses:
+    success:
+      - [200, "Success"]
+    failure:
+      - [404, "No such device key"]
+      - [400, "Malformed device key"]
+
+-
+  name: "Wi-Fi client rate history status"
+  uri: "/phy/phy80211/rate_history/status"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  added: "after 2026-10-R1"
+  types: ["anyjson"]
+  jsonparameters:
+    - {auto: "fields"}
+  docs: |
+    The state of the [`dot11_rate_history`](/docs/readme/tuning/tuning/) client rate history.
+
+    | Field | Description |
+    | ----- | ----------- |
+    | dot11.rate_history.enabled | 1 when the history is on |
+    | dot11.rate_history.clients | Clients with a history now |
+    | dot11.rate_history.max_clients | Most clients with a history, 0 when off |
+    | dot11.rate_history.cap_reached | 1 if any client was refused a history since the server started |

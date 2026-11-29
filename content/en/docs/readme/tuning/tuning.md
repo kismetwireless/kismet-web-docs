@@ -246,6 +246,22 @@ Frames with a verified checksum a station needs before `dot11_infer_clients` mak
 Capture time, in seconds, between a station's first and last counted frame before `dot11_infer_clients` makes it a device.
 {{</configopt>}}
 
+{{<configopt dot11_rate_history false true>}}
+Off by default; added `after 2026-10-R1`.  Kismet keeps a history of the PHY rates of each Wi-Fi client's data frames, in both directions: frames the client sends to its access point (uplink) and frames the access point sends to the client (downlink).  For the last hour (by minute) and the last day (by hour) it records the number of frames, the mean and highest rate, and the most common MCS, spatial stream count, channel width, guard interval and resource unit.  The history is served by [`/phy/phy80211/by-key/[KEY]/rate_history`](/docs/api/wifi_dot11/), and the newest rate in each direction is in the device record as `dot11.device.rate_summary`.
+
+Unicast data frames with a rate in the capture header count.  A client gets a history with its first frame at an 802.11n or later rate (radiotap MCS, VHT, HE, EHT or S1G fields, or PPI 802.11n), so clients only ever seen at legacy rates use no memory; once a client has a history, its legacy rate frames count too.  Null data, retries, management and control frames, group addressed frames, WDS and ad-hoc traffic are not counted.  Frames whose rate can't be computed (unknown or reserved MCS values, multi-user frames) are counted separately as "unrated".
+
+Buckets use the capture time of each frame, and the last hour and day end at the client's newest counted frame, not at the server's current time: a client that went quiet keeps showing its last active hour and day.  When several sensors hear the same client, frames from a sensor whose clock is more than about a minute behind another's are dropped and counted as "late", so keep sensor clocks in sync.  Frames with capture times at or before 2000-01-01, or more than 5 minutes past the server's clock, are dropped and counted as "invalid" or "future", and never create a history on their own.
+
+The history uses about 5KB of RAM per client, for at most `dot11_rate_history_max_clients` clients.  It is always off when `track_device_rrds=false`.
+{{</configopt>}}
+
+{{<configopt dot11_rate_history_max_clients 5000 2000>}}
+The most Wi-Fi clients with a rate history (1 to 1000000; 5000, about 25MB, by default).  Once the limit is reached, new clients get no history until others expire, and Kismet logs a message at most once an hour.
+
+Clients are only removed when `tracker_device_timeout` is set, so set it when keeping the history on: otherwise clients that come and go, or a transmitter spoofing many client addresses, can hold every slot until the server restarts.
+{{</configopt>}}
+
 
 {{<configopt dot11_channel_noise true false>}}
 On by default; added `after 2026-10-R1`.  Kismet counts retried Wi-Fi data and management frames per channel (`kismet.channelrec.retry_*` in [/channels/channels](/docs/api/channels/)), and flags channels that look noisy:  many retries, from several transmitters, can mean interference Kismet can't decode.
