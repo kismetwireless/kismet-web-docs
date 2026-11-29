@@ -205,7 +205,7 @@
     | dot11.rate_history.last_time | Capture time of the newest counted frame |
     | dot11.rate_history.minute | The last hour, 60 buckets of 60 seconds |
     | dot11.rate_history.hour | The last day, 24 buckets of 3600 seconds |
-    | dot11.rate_history.late | Frames dropped for a capture time before the previous minute |
+    | dot11.rate_history.late | Frames dropped for a capture time in an hour before the last day of hours (about a day before the newest counted frame) |
     | dot11.rate_history.future | Frames dropped for a capture time more than 5 minutes past the server clock |
     | dot11.rate_history.invalid | Frames dropped for a capture time at or before 2000-01-01 |
     | dot11.rate_history.unrated | Frames with no computable rate |
@@ -226,7 +226,9 @@
 
     Empty buckets are all 0.  The most common rate is exact for a bucket with up to 8 distinct rates;
     with more, it is one of the most frequent.  Buckets follow capture time, not the server clock: a
-    replayed capture gives the history of when it was captured.
+    replayed capture gives the history of when it was captured.  Frames arriving out of order count in
+    their own minute and hour, but the most common rate of a bucket that took frames after it closed
+    may be approximate.
   responses:
     success:
       - [200, "Success"]
