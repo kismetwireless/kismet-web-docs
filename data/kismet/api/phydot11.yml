@@ -196,7 +196,8 @@
     [`dot11_rate_history`](/docs/readme/tuning/tuning/) is on: the last hour by minute and the last day
     by hour.
 
-    A known device without a history, or any device while the history is off, returns `{}`.  Otherwise
+    A known device without a history (including one whose history was freed to make room for new
+    clients), or any device while the history is off, returns `{}`.  Otherwise
     the response is a dictionary of `dot11.rate_history.server_time` (the server time of the request)
     and `dot11.rate_history.uplink` and `dot11.rate_history.downlink`, one per direction:
 
@@ -254,3 +255,4 @@
     | dot11.rate_history.clients | Clients with a history now |
     | dot11.rate_history.max_clients | Most clients with a history, 0 when off |
     | dot11.rate_history.cap_reached | 1 if any client was refused a history since the server started |
+    | dot11.rate_history.evicted | Histories freed from the least recently active clients to make room for refused new clients, since the server started |
