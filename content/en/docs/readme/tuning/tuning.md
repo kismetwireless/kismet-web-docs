@@ -257,9 +257,9 @@ The history uses about 5KB of RAM per client, for at most `dot11_rate_history_ma
 {{</configopt>}}
 
 {{<configopt dot11_rate_history_max_clients 5000 2000>}}
-The most Wi-Fi clients with a rate history (1 to 1000000; 5000, about 25MB, by default).  Once the limit is reached, new clients get no history until others expire, and Kismet logs a message at most once an hour.
+The most Wi-Fi clients with a rate history (1 to 1000000; 5000, about 25MB, by default).  Once the limit is reached and a new client is refused a history, Kismet frees the histories of the least recently active clients (by the capture time of their newest counted frame), up to 2% of the limit each minute, so new clients get one; while no client is refused, every history is kept, and slots freed by device expiry go to new clients first.  Clients whose history was freed keep their newest rates in `dot11.device.rate_summary`, and get a new, empty history on their next HT or later frame when a slot is free.  Kismet logs a message at most once an hour while this happens.
 
-Clients are only removed when `tracker_device_timeout` is set, so set it when keeping the history on: otherwise clients that come and go, or a transmitter spoofing many client addresses, can hold every slot until the server restarts.
+`tracker_device_timeout` still helps by removing clients that are gone, with their histories, so fewer active clients lose theirs, but it isn't needed for new clients to get one.  A transmitter spoofing many client addresses can push real clients' histories out, at most 2% of the limit each minute.
 {{</configopt>}}
 
 
