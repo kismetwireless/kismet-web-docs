@@ -380,6 +380,16 @@
     Some implementations of the Karma attack, or hardware such as the WiFi Pineapple, use a predictable OUI of 00:13:37:... when spoofing responses.
 
 -
+  name: "LOGINLOCKOUT"
+  class: "System"
+  phy: "any"
+  added: "after 2026-10-R1"
+  docs: |
+    Raised when too many wrong web login passwords come from one address (an IPv6 client counts by its /64), so password logins from it are refused for a while.  Someone may be guessing the Kismet password.
+
+    Raised once per lockout.  The address is in the alert; the usernames and passwords tried are never logged.  See the `httpd_login_*` options in [the webserver configuration](/docs/readme/configuring/webserver/).
+
+-
   name: "LONGSSID"
   class: "fingerprint"
   phy: "dot11"

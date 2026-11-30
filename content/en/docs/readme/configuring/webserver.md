@@ -84,6 +84,26 @@ After 2026-10-R1.  The most websockets (the web UI, remote capture, GPS and even
 After 2026-10-R1.  The most websockets open at once from one client address, by default `64`.  `0` turns the limit off.  As with `httpd_max_connections_per_ip`, raise it when Kismet is behind a reverse proxy.
 {{</configopt>}}
 
+{{<configopt httpd_login_max_failures count>}}
+After 2026-10-R1.  How many wrong web login passwords (HTTP Basic auth, or `user` and `password` variables) one address may send within `httpd_login_failure_window` before it is locked out, by default `10`.  `0` turns the lockout off.
+
+While an address is locked out, password logins from it get a `429` with a `Retry-After` header, without the password being checked, and the connection is closed.  Each lockout is logged and raises a [`LOGINLOCKOUT` alert](/docs/readme/alerts/alerts/).  An IPv6 client counts by its /64.
+
+Sessions and API keys keep working during a lockout, so a browser that is already logged in isn't affected.  Behind a [reverse proxy](#using-proxies-and-forwarding) every client shares the proxy's address, so one client's wrong passwords lock out password logins for all of them.
+{{</configopt>}}
+
+{{<configopt httpd_login_failure_window seconds>}}
+After 2026-10-R1.  The time, in seconds, within which `httpd_login_max_failures` wrong passwords lock an address out, by default `60`.
+{{</configopt>}}
+
+{{<configopt httpd_login_lockout seconds>}}
+After 2026-10-R1.  How long the first lockout of an address lasts, in seconds, by default `30`.  Each further lockout of the same address doubles it, up to `httpd_login_max_lockout`.  A correct password resets the failure count but not the doubling.
+{{</configopt>}}
+
+{{<configopt httpd_login_max_lockout seconds>}}
+After 2026-10-R1.  The longest a lockout lasts, in seconds, by default `900` (15 minutes).  Once an address has had no lockout for this long, its next lockout starts again at `httpd_login_lockout`.
+{{</configopt>}}
+
 {{<configopt httpd_websocket_max_queue_mb megabytes>}}
 After 2026-10-R1.  A websocket whose client can't keep up is closed once this much data is waiting to be sent to it, by default `64`.  `0` turns the limit off.
 {{</configopt>}}
