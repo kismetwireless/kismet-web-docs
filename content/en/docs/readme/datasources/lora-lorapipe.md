@@ -102,6 +102,10 @@ All data sources accept the [common naming and description](/docs/readme/datasou
 
 {{<configopt device "/path/to/serial/device">}}
 The serial device of the LoraPipe radio.  This option is required.
+
+`device=` must name a serial port; files, FIFOs, block devices, and other kinds of device are refused.  When the capture tool is installed suid-root, it opens only serial ports with hardware behind them (USB or built-in serial ports, not consoles or pseudo-terminals) or ports the running user can open themselves, and drops to the user's ids once the port is open.  On macOS and BSD, a suid-root capture tool opens only ports the running user can open.
+
+When Kismet runs as root, the capture tool opens the port with reduced privileges, like the other serial capture tools, so a port owned by another user with no group or other access (for example from a udev rule with `OWNER=someuser MODE=0600`) can't be opened; use a group the Kismet user is in, or run the capture tool as that user.
 {{</configopt>}}
 
 {{<configopt baud "baudrate">}}

@@ -51,7 +51,7 @@ Compressed firmware support uses libzstd and liblzma, when they are available; `
 
 On Linux, if the Morse Micro kernel driver (`morse_usb`) is loaded and has claimed the adapter, Kismet will detach the kernel driver when the source is opened.
 
-Kismet needs permission to access the USB device; either run the capture tool as root (it is installed suid-root with `make suidinstall`), or grant access to the device with a udev rule.
+Kismet needs permission to access the USB device; either run the capture tool as root (it is installed suid-root with `make suidinstall`), or grant access to the device with a udev rule.  When installed suid-root, the capture tool drops to the running user's ids once the adapter is open.
 
 ## Interfaces
 
@@ -111,6 +111,8 @@ Only include channels of the listed widths, in MHz, in the channel list.  For ex
 
 {{<configopt firmwaredir "/path/to/firmware/dir">}}
 A directory searched first for the firmware and board configuration files, before the Kismet share directory and, on Linux, the system firmware directories.  A checkout of the morse-firmware repository can be used directly.
+
+This option is refused when `kismet_cap_mm8108_halow` is installed suid-root; put custom firmware and board configuration files in the Kismet firmware directory or the system firmware directory instead.  `firmware=` and `boardfile=` can still be used.
 {{</configopt>}}
 
 {{<configopt firmware "firmware file name">}}
@@ -122,6 +124,8 @@ Load this board configuration file instead of the one chosen by the board type i
 
 The chip, board type, firmware, board configuration, and region in use are reported in the Kismet messages when the source opens, and the firmware version is shown in the source's hardware information.  The driver's step by step boot messages are logged with `verbose=true`.
 {{</configopt>}}
+
+When `kismet_cap_mm8108_halow` is installed suid-root, firmware and board configuration files must be owned by root and not writable by other users; other files are refused, and the error when the source fails to open names the refused file.
 
 ### Debugging options
 
