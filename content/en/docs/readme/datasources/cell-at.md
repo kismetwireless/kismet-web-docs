@@ -64,11 +64,12 @@ The AT source supports Quectel, Telit, and Fibocom modems through their engineer
 * **Quectel RM520N-GL series** (5G NR and LTE, Qualcomm SDX62): RM520N-GL, RM520N-CN, RM530N-GL, RG520N-NA, RG520N-EB, RG520N-EU, RG520N-LA, RG520N-GT, and RG525F-NA.  Serving cell, neighbor cells, and full band scans.  The RM520N-GL is the reference modem for the DIAG source.
 * **Quectel EG25-G series** (LTE Cat 4): EG25-G, EG25-GL, EC25-AF, EC25-AU, EC25-E, EG91, EG95, EM05-G, and EM05-CE.  Serving cell (LTE only) and neighbor cells.  These modems have no full band scan.
 * **Telit LM960** (LTE Cat 18): LM960 and LM960A18.  Serving cell from `AT#RFSTS` and `AT#SERVINFO` (after 2026-10-R1, with the RSSI and band from `AT#RFSTS`), and the `AT#CSURVC` cell survey as the full scan.
-* **Fibocom FM350-GL** (5G NR and LTE, MediaTek T700): after 2026-10-R1, serving and neighbor cells, LTE and NR, from `AT+GTCCINFO?`, with the LTE serving cell's SNR.  These modems have no full band scan.  Other Fibocom modems are used if they answer `AT+GTCCINFO?`; the Dell-packaged FM101-GL and the Intel-based L8x0-GL don't.
+* **Fibocom FM350-GL** (5G NR and LTE, MediaTek T700): after 2026-10-R1, serving and neighbor cells, LTE and NR, from `AT+GTCCINFO?`, with the LTE serving cell's SNR.  These modems have no full band scan.  Other Fibocom modems are used if they answer `AT+GTCCINFO?`; the Dell-packaged FM101-GL doesn't.
+* **Fibocom L850-GL and L860-GL** (LTE, Intel XMM 7360 / 7560): after 2026-10-R1, the serving and neighbor LTE cells from Intel's `AT+XMCI=1` survey, with each cell's PCI, channel, RSRP, RSRQ, and SNR.  Other modems on Intel XMM chips are used if they answer `AT+XMCI=1` with cell rows.  These modems have no full band scan.
 
 The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.
 
-A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.
+A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.  After 2026-10-R1, such a modem opens as long as it answers at least one of the registration tests (`AT+C5GREG=?`, `AT+CEREG=?`, or `AT+CREG=?`).
 
 Modems are identified by their manufacturer (`AT+CGMI`), and the commands each one supports are probed when the source opens, instead of assumed from the model.
 
