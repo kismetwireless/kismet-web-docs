@@ -39,7 +39,7 @@ source=mt7921-0:type=usbwifi
 
 ## Supported hardware
 
-The source supports MediaTek adapters using the `mt76` family of drivers, and Realtek adapters using the `rtw88` family of drivers.
+The source supports MediaTek adapters using the `mt76` family of drivers, and Realtek adapters using the `rtw88` and `rtw89` families of drivers.
 
 ### MediaTek
 
@@ -69,13 +69,27 @@ Realtek adapters which can run in USB 3 mode (RTL8812AU, RTL8814AU, RTL8812BU/RT
 
 The RTL8814AU and other high-power adapters may need more power than a laptop's USB port supplies; if the adapter starts but captures nothing, or disconnects from the USB bus, try a powered USB hub.
 
+### Realtek Wi-Fi 7
+
+Added: `2026-12`
+
+The USB adapters supported by the Linux `rtw89` driver for the 8922A chip:
+
+* RTL8912AU and RTL8922AU (`rtw8922au`), Wi-Fi 7 adapters with 2.4GHz, 5GHz, and 6GHz.  USB ID `0bda:8912` and the other RTL8922AU IDs.
+
+These adapters have not been tested on hardware yet.  Reports are welcome.
+
+The driver blocks 6GHz under the world regulatory domain; to capture on 6GHz, set a country with the `country=` option.
+
+The RTL8912AU and RTL8922AU stay in USB 2 mode.
+
 ### Bands and channel widths
 
 The available bands, channels, and channel widths are discovered from the driver when the adapter is opened; the MT7921AU, for example, supports 2.4GHz, 5GHz, and 6GHz with channel widths up to 80MHz, and the RTL8814AU supports 2.4GHz and 5GHz up to 80MHz.
 
 ## Firmware
 
-The MediaTek and Realtek firmware required by these adapters is included with Kismet, from the [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) project, and is installed into the Kismet `share/kismet/firmware` directory (`mediatek/` and `rtw88/`).  The firmware is redistributed under the MediaTek, Ralink, and Realtek licenses included with it.
+The MediaTek and Realtek firmware required by these adapters is included with Kismet, from the [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) project, and is installed into the Kismet `share/kismet/firmware` directory (`mediatek/`, `rtw88/`, and `rtw89/`).  The firmware is redistributed under the MediaTek, Ralink, and Realtek licenses included with it.
 
 On Linux, firmware which isn't found in the Kismet directories is loaded from the system firmware directories, in the order the kernel searches them: a directory set with the kernel `firmware_class.path` option, `/lib/firmware/updates/<kernel release>`, `/lib/firmware/updates`, `/lib/firmware/<kernel release>`, then `/lib/firmware`.  Files are found by the names in the [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) layout, such as `mediatek/WIFI_RAM_CODE_MT7961_1.bin`, so the distribution's linux-firmware package can be used.
 
@@ -91,15 +105,35 @@ Compressed firmware support uses libzstd and liblzma, when they are available; `
 
 ### Linux
 
-On Linux, if the kernel driver (such as `mt7921u`, `mt7925u`, `mt76x2u`, `rtw88_8814au`, or an out-of-kernel Realtek driver) is loaded and has claimed the adapter, Kismet will detach the kernel driver when the source is opened.  When the source closes, the kernel driver is re-attached.
+On Linux, if the kernel driver (such as `mt7921u`, `mt7925u`, `mt76x2u`, `rtw88_8814au`, `rtw89_8922au`, or an out-of-kernel Realtek driver) is loaded and has claimed the adapter, Kismet will detach the kernel driver when the source is opened.  When the source closes, the kernel driver is re-attached.
 
 Adapters which combine Wi-Fi and Bluetooth, such as many MT7921AU adapters, are supported: Kismet only takes the Wi-Fi interface from the kernel, and the Bluetooth interfaces stay with the kernel Bluetooth driver, so Bluetooth keeps working while Kismet captures Wi-Fi.
 
-Kismet needs permission to access the USB device; either run the capture tool as root (it is installed suid-root with `make suidinstall`), or grant access to the device with a udev rule.
+Kismet needs permission to access the USB device; either run the capture tool as root (it is installed suid-root with `make suidinstall`), or grant access to the device with a udev rule.  When installed suid-root, the capture tool drops to the running user's ids once the adapter is open.
+
+## Install CD adapters
+
+Some Realtek adapters (USB ID `0bda:1a2b`) first appear as a virtual CD-ROM holding the Windows driver, and only switch to their Wi-Fi interface once the CD is ejected.  The `kismet_cap_usbwifi_modeswitch` tool lists and ejects them:
+
+```bash
+$ kismet_cap_usbwifi_modeswitch -l
+$ kismet_cap_usbwifi_modeswitch
+```
+
+With no options, every install CD found is ejected.  The options are:
+
+* `-l`, `--list`: list install CDs without ejecting them
+* `-d`, `--device SEL`: only the install CD at USB path `SEL` (such as `1-2.3`), or with the vendor:product ID `SEL` (such as `0bda:1a2b`)
+* `-v`, `--verbose`: show USB driver messages
+* `-h`, `--help`: show the help
+
+After ejecting, the adapter appears as its Wi-Fi device within a few seconds, and stays switched until it loses power; check for it with `kismet_cap_usbwifi --list`.
+
+The modeswitch tool is not a data source and doesn't talk to Kismet.  It only touches devices in its install CD table, never other USB storage.  Ejecting needs root; it is installed suid-root with `make suidinstall`, like `kismet_cap_usbwifi`, keeps root only for the eject, and lists without root.
 
 ## Interfaces
 
-USB Wi-Fi adapters are named by the driver and their position on the USB bus: the first MT7921 adapter is `mt7921-0`, the second is `mt7921-1`, the first MT7925 adapter is `mt7925-0`, the first MT7612U adapter is `mt76x2-0`, and the first RTL8814AU adapter is `rtw8814a-0`.  The other Realtek adapters are named the same way: `rtw8812a-0`, `rtw8821a-0`, `rtw8822b-0`, `rtw8822c-0`, `rtw8821c-0`, and `rtw8723d-0`.  Adapters are numbered in USB port order, so the names stay the same if the adapter is unplugged and plugged back into the same port.
+USB Wi-Fi adapters are named by the driver and their position on the USB bus: the first MT7921 adapter is `mt7921-0`, the second is `mt7921-1`, the first MT7925 adapter is `mt7925-0`, the first MT7612U adapter is `mt76x2-0`, and the first RTL8814AU adapter is `rtw8814a-0`.  The other Realtek adapters are named the same way: `rtw8812a-0`, `rtw8821a-0`, `rtw8822b-0`, `rtw8822c-0`, `rtw8821c-0`, and `rtw8723d-0`, and the first RTL8912AU or RTL8922AU adapter is `rtw8922a-0`.  Adapters are numbered in USB port order, so the names stay the same if the adapter is unplugged and plugged back into the same port.
 
 Adapters can be listed with:
 
@@ -150,7 +184,11 @@ Two-letter country code reported to the driver as the regulatory domain.
 
 {{<configopt firmware "/path/to/firmware/dir">}}
 A directory searched first for the adapter firmware, before the Kismet share directory and, on Linux, the system firmware directories.  This is normally only needed when testing new firmware.
+
+This option is refused when `kismet_cap_usbwifi` is installed suid-root; put custom firmware in the Kismet firmware directory or the system firmware directory instead.
 {{</configopt>}}
+
+When `kismet_cap_usbwifi` is installed suid-root, firmware files must be owned by root and not writable by other users; other files are refused, and the error when the source fails to open names the refused file.
 
 ### Debugging options
 

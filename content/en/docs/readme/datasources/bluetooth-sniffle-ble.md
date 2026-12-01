@@ -83,6 +83,10 @@ source=sniffle_ble:name=sniffleBLE,device=/dev/serial/by-id/usb-ITead_Sonoff_Zig
 
 Using the stable `/dev/serial/by-id/...` path rather than a plain `/dev/ttyUSB0` is recommended, since `ttyUSB` numbering depends on plug-in order and can collide with other serial devices, such as a GPS receiver, on multi-device kits.
 
+`device=` must name a serial port; files, FIFOs, block devices, and other kinds of device are refused.  When the capture tool is installed suid-root, it opens only serial ports with hardware behind them (USB or built-in serial ports, not consoles or pseudo-terminals) or ports the running user can open themselves, and drops to the user's ids once the port is open.  On macOS and BSD, a suid-root capture tool opens only ports the running user can open.
+
+When Kismet runs as root, the capture tool opens the port with reduced privileges, like the other serial capture tools, so a port owned by another user with no group or other access (for example from a udev rule with `OWNER=someuser MODE=0600`) can't be opened; use a group the Kismet user is in, or run the capture tool as that user.
+
 ## Limitations
 
 Like the Ubertooth One, legacy BLE advertisements cycle across 3 primary channels (37, 38, 39); this datasource listens to only one channel at a time, it does not hop. General "detect anything nearby" coverage is therefore roughly 1/3 of total advertisement traffic for a given channel choice. Use the `channel` option to choose deliberately, or run multiple dongles on different channels for fuller coverage.

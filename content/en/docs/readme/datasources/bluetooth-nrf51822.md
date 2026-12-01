@@ -59,6 +59,8 @@ All data sources accept the [common naming and description](/docs/readme/datasou
 The nRF 51822 devices appear as USB serial devices, and serial devices can not be auto-discovered.
 
 You *must* provide the path to the serial device associated with the nRF 51822 sniffer.
+
+`device=` must name a serial port; files, FIFOs, block devices, and other kinds of device are refused.  When the capture tool is installed suid-root, it opens only serial ports with hardware behind them (USB or built-in serial ports, not consoles or pseudo-terminals) or ports the running user can open themselves, and drops to the user's ids once the port is open.  On macOS and BSD, a suid-root capture tool opens only ports the running user can open.
 {{</configopt>}}
 
 

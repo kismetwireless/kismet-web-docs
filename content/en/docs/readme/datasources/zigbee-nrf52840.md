@@ -105,6 +105,8 @@ source=nrf52840:device=/dev/ttyUSB0
 
 You must specify a `device=` configuration pointing to the serial port this device has been assigned by the kernel; it can not be automatically detected, and will not appear in the datasource list.
 
+`device=` must name a serial port; files, FIFOs, block devices, and other kinds of device are refused.  When the capture tool is installed suid-root, it opens only serial ports with hardware behind them (USB or built-in serial ports, not consoles or pseudo-terminals) or ports the running user can open themselves, and drops to the user's ids once the port is open.  On macOS and BSD, a suid-root capture tool opens only ports the running user can open.
+
 Devices do not come with the sniffer firmware pre-flashed so some effort is required by the user.
 
 ### macOS limitations
