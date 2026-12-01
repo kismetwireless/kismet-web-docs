@@ -36,6 +36,7 @@ The libusb method works on Linux as well.  It is used automatically for a suppor
 | Quectel RM520N | `2c7c:0801` |
 | Telit LM960A18 (after 2026-10-R1) | `1bc7:1040` |
 | Fibocom FM350-GL (after 2026-10-R1) | `0e8d:7127` |
+| Orbic RC400L (after 2026-10-R1) | `05c6:f622` |
 
 The Quectel interfaces are given their roles from Quectel's usual layout.  On the EG25-G, for instance:
 
@@ -47,10 +48,11 @@ The Quectel interfaces are given their roles from Quectel's usual layout.  On th
 | 3 | modem (also answers AT) |
 | 4 | QMI / RmNet; not a serial port, and not used |
 
-The other two have their own measured layouts:
+The others have their own measured layouts:
 
 * **Telit LM960A18:** interface 0 is DIAG, 3 NMEA, 4 AT, and 5 the modem port (which also answers AT).  On a USB 2.0 link with hardware link power management (LPM) on, this modem can drop or hold a command sent after an idle gap, through libusb and the Linux serial driver alike; the cell AT source asks its identity commands again when the first try gets no reply.
 * **Fibocom FM350-GL:** only interface 6, its AT port, is used.  Every serial interface of this modem has the same interface class, so the log port (interface 2) and the factory META port (interface 4) are never claimed, and interface 3, which answers AT only beside the GNSS service, is left to the host driver.  This modem has no DIAG port.
+* **Orbic RC400L:** interface 2 is DIAG and interface 3 is AT.  On a hotspot running its own DIAG client (Rayhunter, for instance), leave the DIAG port to that client.
 
 ### Other modems
 

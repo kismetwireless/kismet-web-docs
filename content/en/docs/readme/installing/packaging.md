@@ -82,6 +82,10 @@ captures is no longer of concern.
 
 Kismet capture tools can be packaged independently.  By preference, the capture tools should be independent packages so that a user building a remote capture system only needs the specific capture packages.  A meta-package which references all of the capture tools can provide a simple installation point for users.
 
+### Optimization level
+
+Kismet builds at `-O3` by default.  After 2026-10-R1, an optimization level in the `CFLAGS` or `CXXFLAGS` given to `configure` (such as the `-O2` most distribution build flags carry) is used as given instead of being overridden by `-O3`; add `-O3` to the package's flags to keep the previous behavior.
+
 ### Default prefix
 
 The Kismet configure defaults to `/usr/local/`; typically a distribution package would target `/usr` as the prefix.  This can be adjusted as per LSB and distribution guidelines.
