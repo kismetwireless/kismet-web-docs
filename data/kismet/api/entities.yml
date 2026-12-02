@@ -125,6 +125,8 @@
     | `kismet.entity.status.component_capped` | Links kept unlinked because the group would pass `entity_max_component` |
     | `kismet.entity.status.ticks`, `.reconciled`, `.writes` | Linking passes, MACs read, and records written |
     | `kismet.entity.status.last_tick_us`, `.max_tick_us` | Length of the last and longest linking pass, microseconds |
+    | `kismet.entity.status.link_name_min_confidence` | `entity_link_name_min_confidence`, or `0` when `entity_link_names` is off |
+    | `kismet.entity.status.names_set`, `.names_cleared` | Wi-Fi records given or updated with a linked Ethernet device's DHCP name, and inherited names dropped |
     | `kismet.entity.status.rescans`, `.max_rescan_us` | Finished walks of the Ethernet records for MACs the full index refused, and the longest walk step, microseconds |
   responses:
     success:

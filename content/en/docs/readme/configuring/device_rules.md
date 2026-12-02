@@ -99,6 +99,8 @@ The common fields have short names:
 
 A comparison with a field the device doesn't have is false.
 
+After 2026-10-R1, a device with no other name can be [named from its DHCP hostname](/docs/readme/datasources/wired-linux/#device-names-from-dhcp), and then carries `kismet.device.base.name_source` (`dhcp`, or `linked_dhcp` for a Wi-Fi device named from its linked Ethernet device) and `kismet.device.base.name_time`.  A DHCP name is the device's own claim, which anyone sending with its MAC can make, so a rule which matches `name` for anything that matters should also check `name_source`, such as `name == "printer" and not exists(kismet.device.base.name_source)`.
+
 #### Alerts
 
 After 2026-10-R1, alerts are linked to the devices they name, in `kismet.device.base.alerts`.  The device which sent an alert (its source, or its BSSID when it has no source) is counted apart from the devices the alert only names, since an alert can name its victim: a spoofed deauthentication flood names the access point it claims to be.
