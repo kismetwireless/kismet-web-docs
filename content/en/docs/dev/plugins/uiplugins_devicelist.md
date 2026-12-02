@@ -197,6 +197,16 @@ ui.searchFields.add({
 
 `filterKind`, `filterConvert`, `filterEmpty`, and `filterPresent` work as they do for columns, either one for all the fields or as `{ path: value }`; `filterNames` gives more names.  After 2026-10-R1, `help` describes the search group in the search help window, and `phy` (the phy, as the server names it) puts it under that phy there.
 
+After 2026-10-R1, `searchOnly` lists paths the server searches without sending them, for fields inside lists of records, such as an Ethernet device's addresses or a Wi-Fi client's DHCP hostname.  They're sent as the device view's [`search_fields`](/docs/api/device_views/) only while a search or filter is active, and `fields` can be left out when `searchOnly` is given:
+
+```javascript
+// Searches match an Ethernet device's IP addresses and hostnames
+ui.searchFields.add({
+    id: 'ethernet', phy, description: 'IP addresses and hostnames',
+    searchOnly: [`${e}/${e}.ipv4/${e}.ip.address`, `${e}/${e}.names/${e}.name.name`],
+});
+```
+
 ## Filter hints
 
 `kismet.ui.filterHints` names fields for the search box's filters which aren't columns or search fields, such as the details a phy shows in the device panel.  Hints are only for filters: their fields are never fetched for the list.

@@ -21,7 +21,7 @@ The filter language is a very new feature, and may change before it is in a Kism
 
 The *Search or filter* box above the device list in the [new web UI](/docs/readme/webui/webui_intro/) does two things:
 
-* Plain words, such as `Huawei` or `Bed Bath and Beyond`, search the device list the same way as before.
+* Plain words, such as `Huawei` or `Bed Bath and Beyond`, search the device list the same way as before.  After 2026-10-R1, they also find Ethernet devices by IP address or hostname, and Wi-Fi clients by DHCP hostname or IP address, and the `ip` and `hostname` filters cover Wi-Fi clients as well as Ethernet devices.  On a Kismet server from before that change, plain search still works, but `ip == ...` filters return an error.
 * Anything with an operator, quotes, a MAC address, or a sort becomes a **filter**: a condition on device fields, checked by the Kismet server, which only lists the devices that match.
 
 Filters are written in a short form in the box, and the web UI turns them into a condition in the [device rules](/docs/readme/configuring/device_rules/) language.  Hovering over the box shows the condition sent to the server.  When a filter has an error, it's shown next to the box, with where in the filter it is.

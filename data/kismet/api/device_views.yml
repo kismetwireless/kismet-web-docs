@@ -84,6 +84,21 @@
 
         An error in `filter` or `filter_sort` returns 400, with
         `{"ok": false, "error": "...", "line": N, "col": N, "in": "filter" or "sort"}`.
+
+        After 2026-10-R1, a search term over 4096 bytes, or a search still running after
+        10 seconds, also returns an error (400).
+    -
+      name: "search_fields"
+      type: "list"
+      required: false
+      description: |
+        After 2026-10-R1.  More fields for the search term and for `text()` in a `filter` to
+        search, which aren't returned.  A path can lead through lists and maps of records,
+        such as `dot11.device/dot11.device.client_map/dot11.client.dhcp_host` (each Wi-Fi
+        client record's DHCP hostname) or
+        `ethernet.device/ethernet.device.ipv4/ethernet.device.ip.address`, and a device
+        matches when any record does.  Wi-Fi client IP addresses are searched as dotted
+        text.  At most 32 field names of 1 to 512 bytes; anything else returns an error (400).
   parameters:
     -
       name: "start"
