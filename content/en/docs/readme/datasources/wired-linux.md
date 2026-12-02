@@ -231,6 +231,26 @@ Once 90% of the histories are in use, flows idle this many seconds give theirs b
 
 A flow and its history are served by the [flow by key endpoint](/docs/api/ethernet/#ethernet-flow-by-key), with the key from the flow's `ethernet.flow.key` in the flow list; a flow which has expired is not found.  The history of the whole flow table (flows in the table, new and refused flows, bytes and packets per second) is served by the [flow table history endpoint](/docs/api/ethernet/#ethernet-flow-table-history), and is kept whether or not flows keep histories.
 
+## Device names from DHCP
+
+After 2026-10-R1, a device with no other name (none, or only its MAC address) is named from the hostname it sends in its own DHCP messages.  A name set by the user is still shown instead, and a name the device gives itself, such as an SSID, replaces a DHCP name; a hidden SSID doesn't.  The newest message wins.
+
+* Ethernet devices take the DHCP hostname (option 12) whole, else the part of the DHCP FQDN (option 81), else of the DHCPv6 FQDN (option 39), up to the first dot.  Only messages a device sends about itself count: a DHCP client address which isn't the sender is ignored, and so are server messages.
+* Wi-Fi devices which aren't APs take the hostname from the broadcast DHCP DISCOVERs they send, which Kismet can read on open networks or when it decrypts the traffic.
+* A linked Wi-Fi device can take the name of its Ethernet device; see [entity_link_names](#linking-wired-and-wi-fi-devices).
+
+A name must be printable UTF-8, at most 64 bytes; names with control, bidi, or other invisible characters aren't used, and aren't cut short to fit.  A device named this way carries `kismet.device.base.name_source` (`dhcp`, or `linked_dhcp`) and `kismet.device.base.name_time`, the time of the message the name came from, and the device details in the web UI say where the name came from.
+
+Anyone sending with a device's MAC can set its DHCP name, so [device rules](/docs/readme/configuring/device_rules/) which match names should check `name_source` too.
+
+{{<configopt wired_dhcp_names true false>}}
+Name Ethernet devices from their DHCP and DHCPv6 messages; default `true`.  In `kismet_wired.conf`.
+{{</configopt>}}
+
+{{<configopt dot11_dhcp_names true false>}}
+Name Wi-Fi devices from their DHCP DISCOVERs; default `true`.  In `kismet_80211.conf`.
+{{</configopt>}}
+
 ## Linking wired and Wi-Fi devices
 
 After 2026-10-R1, a Wi-Fi device and an Ethernet device with the same MAC are linked, so what a tap on the wire saw a wireless device do (its addresses, names, DHCP fingerprint, VLANs, sensors, traffic and flows) can be found from its Wi-Fi record.  The two records stay separate: a linked pair shares `kismet.device.base.entity_id`, each lists the other in its related devices, and the [linked devices API](/docs/api/entities/) shows the evidence and the other record.
@@ -258,6 +278,14 @@ Links at or above this confidence, `1` to `90`, are linked; lower ones are kept 
 The most links kept, linked and possible; default `65536`, `0` turns linking off.  A link takes about 540 bytes in the link graph, and 1.3 to 1.6KB in all with the entity id and related device entries on both records.  Links refused at this limit are made once older ones go.
 
 Linking also keeps an index of Ethernet MACs which holds twice `wired_max_devices`, or twice `tracker_max_devices` when that's lower or `wired_max_devices` is `0`; with both at `0` it holds 65536.  Ethernet devices past that stay unlinked until older ones are forgotten.
+{{</configopt>}}
+
+{{<configopt entity_link_names true false>}}
+A linked Wi-Fi device which isn't an AP takes the [DHCP name](#device-names-from-dhcp) of its Ethernet device when it has no other name, and then carries `name_source` `linked_dhcp`; default `true`.  A name the Wi-Fi device gives itself always wins, and against its own DHCP name the newer one wins.  When the link no longer qualifies, the inherited name goes and the device shows its MAC until it names itself again, unless the Ethernet device was forgotten, when the name is kept.
+{{</configopt>}}
+
+{{<configopt entity_link_name_min_confidence number>}}
+The confidence a link needs to pass on a name, from `entity_link_min_confidence` up to `90`; default `80`.  At `80` that's a Wi-Fi client with a global MAC, or a client with a locally administered MAC or a bridged host whose IPv4 address matches.
 {{</configopt>}}
 
 {{<configopt entity_max_evidence_per_tick count>}}
