@@ -190,7 +190,11 @@ Device view filters are a very new feature, and may change before they are in a 
 
 After 2026-10-R1, [device views](/docs/api/device_views/#view-based-device-lists) also take a condition and sort keys directly, without a named rule or sort, as `filter=<condition>` and `filter_sort=<value> [asc|desc], ...`.  The new web UI's device list search box sends these; see [device filters](/docs/readme/webui/webui_filters/) for the short form it takes.
 
-In a filter, `text("<s>")` matches devices where any text field the request asks for (its `fields` list) contains `s`, in any case.  `text()` can only be used in view filters, not in rules.
+In a filter, `text("<s>")` matches devices where any text field the request asks for (its `fields` list, and after 2026-10-R1 its `search_fields` list) contains `s`, in any case.  `text()` can only be used in view filters, not in rules.
+
+After 2026-10-R1, Wi-Fi client IP addresses (`kismet.common.ipdata.address`, `netmask` and `gateway`, under `dot11.device/dot11.device.client_map/dot11.client.ipdata`) compare as dotted text when they're used as a string, as in `== "192.0.2.10"`, `startswith "192.0.2."` or an `in` list of strings, and as numbers otherwise, so rules written for 2026-10-R1 which compare them to numbers still work.
+
+Within a group of `and` or `or` terms, a filter tests single fields before searching lists, regexes, and large `in` lists, so it can skip a search such as an SSID regex once the result is known.  This costs a little when the single-field test rarely decides the result, such as `last_time > now - 1d` when nearly every device is recent.
 
 ### Examples
 
