@@ -190,8 +190,20 @@ This option is refused when `kismet_cap_usbwifi` is installed suid-root; put cus
 
 When `kismet_cap_usbwifi` is installed suid-root, firmware files must be owned by root and not writable by other users; other files are refused, and the error when the source fails to open names the refused file.
 
+### Damaged packet options
+
+{{<configopt fcsfail true false>}}
+Keep packets the radio flags as failing the frame checksum (FCS).  By default they are dropped, as on Linux Wi-Fi sources.
+
+These packets are corrupted, usually by collisions with other packets, and some adapters fill them with old data: MediaTek mt76x2u adapters can report a damaged packet whose contents are an earlier beacon, which looks like a repeated beacon at a weak signal.  Only set this for research on damaged packets.
+{{</configopt>}}
+
+{{<configopt plcpfail true false>}}
+Keep packets the radio flags as failing the PLCP (physical layer header) check.  By default they are dropped.
+{{</configopt>}}
+
 ### Debugging options
 
 {{<configopt verbose true false>}}
-Forward informational messages from the driver to the Kismet messages.  By default only driver errors are shown.
+Forward informational messages from the driver to the Kismet messages, and report how many damaged packets were dropped, at most every 10 seconds.  By default only driver errors are shown.
 {{</configopt>}}
