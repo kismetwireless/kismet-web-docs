@@ -223,7 +223,9 @@ Decode a saved raw DIAG capture, such as one extracted with `kismetdb_to_hdlc`, 
 
 After 2026-10-R1, a replay which has read its file to the end stays open and idle until it is closed, and the data sources window shows *Replay finished* instead of a stopped decoder (or that the replay was incomplete, when observations or raw records were dropped).  It is not opened again, even if the capture tool is lost while it waits, so the file isn't replayed into the kismetdb log a second time; opening the source again reads it again.  A replay whose file isn't there yet, or which fails while reading, is retried like any source.  The state is in the source's `kismet.datasource.celldiag.replay_state`: `reading`, `complete`, or `incomplete`.
 
-A FIFO is never finished: when its writer closes, a frame it left partial is ended there, and the source waits for the next writer and keeps reading.  `celldiag_replay_ndjson`, which prints what a replay decodes, needs a regular file and refuses a FIFO.
+A FIFO is never finished: when its writer closes, a frame it left partial is ended there, and the source waits for the next writer and keeps reading.  `celldiag_replay_ndjson`, which prints what a replay decodes, needs a regular file and refuses a FIFO; its `--ts` option adds each row's time.
+
+After 2026-10-R1, cell observations and security events from a replay carry the time the modem recorded them, taken from the modem's own clock, not the time the file was read; a modem which never got the time from the network records times starting in 1980.  The modem's GPS position is attached only to rows recorded up to 30 seconds after the fix.
 {{</configopt>}}
 
 {{<configopt stats_interval seconds>}}
