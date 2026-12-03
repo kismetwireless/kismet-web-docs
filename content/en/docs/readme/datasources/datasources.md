@@ -210,7 +210,9 @@ Notes:
 * The capture tools run as the user running `kismet_list_sources`, with whatever their own
   install gives them (setuid or file capabilities), so the answer is what the server, run as that
   user, would see.  Capture tools in a build tree have no file capabilities and may see fewer
-  devices; point `--helper-path` at the installed ones.
+  devices; point `--helper-path` at the installed ones.  In a build tree each capture tool is in
+  its own `capture_*` directory, so `--helper-path .` finds none of them; to test build-tree
+  tools, give one `--helper-path` per `capture_*` directory.
 * Run as root (sudo), a capture tool whose file, or any directory above it, is not owned by root
   or is writable by its group or others is not run, and is reported as `unsafe_path`.
 * For a remote capture sensor, run it on the sensor.  To see a running server's list, fetch
