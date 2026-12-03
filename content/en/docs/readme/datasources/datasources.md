@@ -156,6 +156,66 @@ There are few situations where you will need to manually specify the type:
 
     `source=wlan0:type=linuxwifi`
 
+## Listing available sources
+
+`kismet_list_sources` shows what the web UI's *Data Sources* window lists as available
+interfaces, without a running server.  It starts every installed capture tool that can list
+devices, the same way the server does, asks each one which devices it can open, and prints the
+answers:
+
+```
+$ kismet_list_sources
+linuxwifi  Capture from Linux Wi-Fi devices using ... (kismet_cap_linux_wifi 2026-12-R1)
+    wlan0  hardware: mt7921u  source: wlan0:type=linuxwifi
+rtl433  rtl_433 USB SDR (kismet_cap_sdr_rtl433 2026-12-R1)
+    rtl433-0  hardware: Generic RTL2832U OEM  source: rtl433-0:type=rtl433
+No devices: usbwifi, ubertooth
+Not installed: 6 type(s) (-v to show)
+Problems:
+  ticc2540: did not answer within 10 s
+```
+
+The `source:` text is what to give Kismet to open that device (`kismet -c wlan0:type=linuxwifi`,
+or a `source=` line in `kismet_site.conf`); it is what the window's *Enable source* button uses.
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--helper-path DIR` | Where the capture tools are; repeatable, searched in order.  Default: the directory Kismet installed its binaries in, like the server's `helper_binary_path`. |
+| `--timeout S` | Seconds to wait for the answers, 1 to 300; default 10, like `datasource_list_timeout`. |
+| `--type TYPE` | Only list this source type (repeatable). |
+| `--exclude-type TYPE` | Skip this source type (repeatable), like `mask_datasource_type`. |
+| `--exclude-interface IFACE` | Leave out this interface (repeatable), like `mask_datasource_interface`. |
+| `--json` | Print the same JSON array as `/datasource/list_interfaces.json` on stdout; status goes to stderr. |
+| `-v`, `--verbose` | Show every capture tool's status, its messages and its output. |
+
+The JSON has one object per interface with the same keys as the server's list:
+`kismet.datasource.probed.interface`, `.capture_interface`, `.options_vec`, `.hardware`,
+`.datasource_version`, `.in_use_uuid` (always all zeros: without a server nothing is in use) and
+`kismet.datasource.type_driver`, which carries only `kismet.datasource.driver.type` and
+`kismet.datasource.driver.description` (the server's record has more fields).
+
+Exit status: 0 when every capture tool answered (whether or not it found devices), 2 when one or
+more failed or timed out, 1 for a usage or setup error, 130 when interrupted.
+
+Notes:
+
+* Only the source types built into Kismet are listed; plugin source types are not.
+* Capture tools speaking only the old v2 (protobuf) protocol are reported as `legacy_v2`; a
+  server built with protobuf support still lists them.
+* Listing is not passive for every type: the cellular capture tools open serial ports and send
+  AT commands, as opening the Data Sources window does.  Running the tool while Kismet is
+  capturing is the same as refreshing that window.
+* The capture tools run as the user running `kismet_list_sources`, with whatever their own
+  install gives them (setuid or file capabilities), so the answer is what the server, run as that
+  user, would see.  Capture tools in a build tree have no file capabilities and may see fewer
+  devices; point `--helper-path` at the installed ones.
+* Run as root (sudo), a capture tool whose file, or any directory above it, is not owned by root
+  or is writable by its group or others is not run, and is reported as `unsafe_path`.
+* For a remote capture sensor, run it on the sensor.  To see a running server's list, fetch
+  `/datasource/list_interfaces.json` from it.
+
 ## Setting source IDs
 
 Typically Kismet generates a UUID based on attributes of the source - the interface MAC address if the datasource is linked to a physical interface, the device's position in the USB bus, or some other consistent identifier.
