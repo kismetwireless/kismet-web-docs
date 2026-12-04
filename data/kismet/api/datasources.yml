@@ -266,8 +266,12 @@
     `linuxwifi` (as `wlan0`) and once for `usbwifi` (as `mt7921-0`), and an RTL-SDR once for each of
     the rtl-sdr types.  Interfaces on the same radio carry the same
     `kismet.datasource.probed.hw_key`, a 16-hex-digit key; interfaces with no key (an empty
-    string) can't be matched to anything.  The `linuxwifi` and `usbwifi` capture tools report
-    keys; the other types list their interfaces with an empty key for now.  Keys are only compared within one share group
+    string) can't be matched to anything.  The `linuxwifi`, `usbwifi`, `rtl433`, `rtladsb`,
+    `rtlais` and `rtlaisadsb` capture tools report keys on Linux (`zigbee900sdr` when a source
+    opens, so a running one marks its dongle's rows in use); the other types, and the rtl-sdr
+    types on macOS and the BSDs, list their interfaces with an empty key for now.  Two RTL-SDR
+    dongles with identical descriptor strings are told apart by their USB port; when that can't
+    be done unambiguously they get no key.  Keys are only compared within one share group
     (`kismet.datasource.driver.hw_share_group` in the interface's `type_driver`: `wifi` for
     linuxwifi and usbwifi, `rtlsdr` for the rtl-sdr types; types with no group only match
     themselves).
