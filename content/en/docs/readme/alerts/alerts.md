@@ -63,6 +63,12 @@ After 2026-10-R1, alerts are linked to the devices they name, in each device's `
 
 [Device rules](/docs/readme/configuring/device_rules/#alerts) can match on them, and the shipped `alerts` [baseline filter](/docs/readme/configuring/baseline/#shipped-filters) takes devices which send alerts out of the baseline.
 
+## Packets around an alert
+
+After 2026-10-R1, the packets around an alert can be downloaded as a pcapng from the [kismetdb log](/docs/readme/logging/kismetdb/#alert-packet-downloads), from the alert's details in the web UI or through the [alerts API](/docs/api/alerts/).  The download is centred on the packet which raised the alert (or the alert's time, when no packet raised it), and holds either the packets to or from the addresses the alert names, or every packet in that time.  Read-only logins and API keys can download them.
+
+It needs the kismetdb log with packet logging and the packet time index on (the defaults), and only alerts still in the alert backlog (`alertbacklog`) can be found.
+
 ## Alerts
 
 {{< kismet_alert_list >}}

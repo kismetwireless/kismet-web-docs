@@ -191,6 +191,16 @@ Keep a device view of suspected karma access points, `phydot11_karma` (after 202
 {{</configopt>}}
 
 
+{{<configopt dot11_directed_beacon_min beacons>}}
+Directed (unicast) beacons a BSSID sends before the [DOT11DIRECTEDBEACON](/docs/readme/alerts/alerts/#dot11directedbeacon) alert is raised for it (after 2026-10-R1; default `2`, 1 to 1000).  Retransmissions and frames with a bad FCS don't count.
+{{</configopt>}}
+
+
+{{<configopt dot11_directed_beacon_ignore_bssids "bssid,bssid/mask,...">}}
+Access points left out of directed beacon detection, such as hardware which sends unicast beacons for some other reason (after 2026-10-R1): a comma-separated list of MAC addresses or masks, on one or more lines; up to 256 are used.
+{{</configopt>}}
+
+
 {{<configopt dot11_fingerprint_devices true false>}}
 Kismet does advanced fingerprinting of 802.11 devices. 
 

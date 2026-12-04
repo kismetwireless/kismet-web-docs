@@ -68,10 +68,12 @@ Path to static content web data to be served by Kismet.  This is typically set a
 
 {{<configopt httpd_max_connections count>}}
 After 2026-10-R1.  The most HTTP connections open at once, by default `512`.  Each open connection, including each web UI websocket, holds a thread and a socket until it closes; connections over the limit are refused at once.  `0` turns the limit off.
+
+A new connection has 10 seconds to send its first request.  A request may carry up to 256 query and form variables and 180 cookies; one with more is answered with a `400`.  When the server can't start a thread for a request, it answers `503`; try again shortly.
 {{</configopt>}}
 
 {{<configopt httpd_max_connections_per_ip count>}}
-After 2026-10-R1.  The most HTTP connections open at once from one client address, by default `128`.  `0` turns the limit off.
+After 2026-10-R1.  The most HTTP connections open at once from one client address, by default `128`.  `0` turns the limit off.  An IPv6 client is counted by its /64.
 
 Behind a [reverse proxy](#using-proxies-and-forwarding), every client shares the proxy's address, so raise this limit to cover all of them (or turn it off).
 {{</configopt>}}

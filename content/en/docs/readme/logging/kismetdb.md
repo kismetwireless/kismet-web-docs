@@ -155,6 +155,29 @@ kis_log_tagged_data_max_size=8388608
 
 The default is 8MB; the value is limited to between 100000 and 67108864 (64MB).  Each record is stored in full in the log, so large records, such as images, will grow the log quickly.
 
+## Alert packet downloads
+
+After 2026-10-R1, an alert can be downloaded as a pcapng of the packets the kismetdb log holds around it, from the web UI or the [alerts API](/docs/api/alerts/) (`/alerts/by-id/<hash>/pcap.pcapng`); read-only logins and API keys can download them.  The window is centred on the packet that raised the alert, or on the alert's time when no packet raised it, and covers `kis_log_alert_pcap_seconds` before and after it; a download may ask for up to `kis_log_alert_pcap_max_seconds`.
+
+```
+kis_log_alert_pcap_seconds=10
+kis_log_alert_pcap_max_seconds=300
+kis_log_alert_pcap_max_packets=50000
+kis_log_alert_pcap_max_mb=64
+```
+
+`kis_log_alert_pcap_max_seconds` is at most `3600`, and `kis_log_alert_pcap_seconds` at most that.  A download stops at `kis_log_alert_pcap_max_packets` packets (at most `1000000`) or `kis_log_alert_pcap_max_mb` megabytes of packet data (at most `1024`; pcapng framing adds about 36 bytes a packet), keeping the earliest packets.  `0` is not "no limit" for these; a value out of range is logged as an error and the default is used.  At most 4 downloads run at once, each for at most 10 minutes.
+
+Packets come in time order to the second; within a second they're in the order they were logged, which for replays and several sources isn't always capture order (Wireshark and most tools sort by time).  Only the current log file is read: once the alert's time has [rotated](#rotating-kismetdb-logs) into an older file, or been removed by `kis_log_packet_timeout`, its packets can't be downloaded.
+
+Downloads need `kis_log_packets=true` and the packet time index:
+
+```
+kis_log_packet_time_index=true
+```
+
+The packets table of each new kismetdb log gets an index on packet time, which alert downloads need and which speeds up `kis_log_packet_timeout`.  It costs some packet logging speed and file size: at full logging load, about 1.6% fewer packets a second (within run-to-run noise) and about 2% larger files.  With it off, alert downloads are refused instead of scanning the whole table, and `kis_log_packet_timeout` deletes scan the table as they did before.
+
 ## Filtering
 
 Kismet can filter packets and devices logged in the `kismetdb` log file.  This can be used to exclude known devices, or include ONLY certain types of devices and packets.

@@ -320,18 +320,42 @@
     Conflicting 802.11d elements can indicate an AP spoofing attack where the cloned AP is not configured for the same regional restrictions.
 
 -
+  name: "DOT11DIRECTEDBEACON"
+  class: "Spoof"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    An access point sent beacons addressed to a single station instead of broadcast.  Beacons are always broadcast; lure tools such as the Wi-Fi Pineapple send them to a client which just probed, for the network it asked for ("beacon response" mode), and targeted channel switch attacks send them to one client.  The alert is raised once per BSSID, at medium severity, when it has sent `dot11_directed_beacon_min` directed beacons (1 to 1000).  It names the station of the most recent one as the destination.
+
+    Retransmissions and frames with a bad FCS don't count.  Frames from sources without an FCS don't count when they're addressed to a station with 40 or more of its 48 address bits set, since that is most likely a broadcast address damaged in the air; a lure tool using such an address is only seen by sources which check the FCS.  The BSSID of a beacon can be spoofed.  It also counts directed beacons for networks the BSSID broadcasts, which [DOT11KARMA](#dot11karma) doesn't alert on.
+
+    ```
+    dot11_directed_beacon_min=2
+    ```
+
+    Access points which send unicast beacons for some other reason can be left out with `dot11_directed_beacon_ignore_bssids`, a comma-separated list of MAC addresses or masks, on one or more lines; up to 256 are used:
+
+    ```
+    dot11_directed_beacon_ignore_bssids=02:00:00:00:00:01,02:00:00:00:01:00/FF:FF:FF:FF:FF:00
+    ```
+
+    Turn the alert off in `kismet_alerts.conf` with `alert=DOT11DIRECTEDBEACON,0/min,0/sec`.
+
+-
   name: "DOT11KARMA"
   class: "Spoof"
   phy: "dot11"
   added: "after 2026-10-R1"
   docs: |
-    An access point answered probe requests for several networks it never advertises in broadcast beacons, often the networks nearby clients probed for, or one BSSID broadcast-beaconed many different networks.  Karma and mana attacks (such as the Wi-Fi Pineapple) do this to lure clients into connecting to an impersonated network.  The alert is raised once per BSSID, at high severity.
+    An access point answered probe requests for several networks it never advertises in broadcast beacons, often the networks nearby clients probed for, or one BSSID broadcast-beaconed many different networks, or many BSSIDs beaconed from one radio.  Karma and mana attacks (such as the Wi-Fi Pineapple) do this to lure clients into connecting to an impersonated network.  The alert is raised once per BSSID (once per shared counter, below), at high severity.
 
     Within `dot11_karma_window` seconds of capture time, a BSSID alerts when it:
 
     * answered for `dot11_karma_min_matched` networks that clients probed for within `dot11_karma_probe_window` seconds of the answer, or for `dot11_karma_min_unbeaconed` networks of any kind, without broadcast-beaconing them (unicast beacons don't count as advertising a network);
     * broadcast-beaconed `dot11_karma_min_pool` different networks, as a karma AP beaconing a pool of SSIDs (PineAP) does; a network counts once it was beaconed in two different seconds;
     * sent a beacon flood, `4 x dot11_karma_min_pool` new networks a second.
+
+    It also alerts when `dot11_karma_seq_min_bssids` or more BSSIDs beacon with one shared sequence number counter, as one radio posing as a pool of access points does (a Wi-Fi Pineapple beaconing an SSID pool from many BSSIDs, on hardware which numbers frames itself).  A BSSID counts once the beacons of two or more of the others came between two of its own at least 5 more times than not.  This alert is raised once per counter found, naming a few of its BSSIDs, and each BSSID counted is flagged (`dot11.karma.reason` 4) without an alert of its own.
 
     One network is allowed for when the BSSID beacons a hidden SSID, and Wi-Fi Direct names, mesh networks, and networks a related BSSID beacons (multiple BSSID sets, matching BSS timestamps) don't count.  Matching probes needs `dot11_view_ssids`.  Suspected access points carry `dot11.device.karma` and are listed in the `phydot11_karma` [device view](/docs/api/wifi_dot11/).
 
@@ -343,10 +367,14 @@
     dot11_karma_window=600
     dot11_karma_probe_window=60
     dot11_karma_max_ssids=64
+    dot11_karma_seq_detect=true
+    dot11_karma_seq_min_bssids=10
     dot11_view_karma=true
     ```
 
     The thresholds are 1 to 1024 (`dot11_karma_min_pool` 2 to 1024).  `dot11_karma_max_ssids` networks are kept per BSSID, at least the largest threshold and at most 1024; a larger pool is counted from a sample of its networks, and its count is an estimate ("about N").
+
+    Shared sequence counter detection (after 2026-10-R1) needs `dot11_karma_detect`, and uses about 215 KB; `dot11_karma_seq_detect=false` turns it off.  `dot11_karma_seq_min_bssids` is 6 to 64.  An access point hosting that many networks on one radio with one counter looks the same, and can be left out with `dot11_karma_ignore_bssids`.  The BSSIDs of one counter carry the same `dot11.karma.seq_stream_id`, and the web UI's *Insights* show them as one finding.
 
     Access points which legitimately answer for networks they don't beacon, such as old access points serving several hidden SSIDs from one BSSID, can be left out with `dot11_karma_ignore_bssids`, a comma-separated list of MAC addresses or masks, on one or more lines; up to 256 are used:
 
@@ -355,6 +383,8 @@
     ```
 
     Known limits: a network beaconed only once (as the SSID of a corrupted frame is) doesn't count toward a pool, so a pool which beacons each network fewer than twice per `dot11_karma_window`, and stays below the flood rate, isn't detected; a pool smaller than `dot11_karma_max_ssids` mixed with a stream of random one-off networks can stay under `dot11_karma_min_pool` (its answers for networks clients probe for still alert); once a BSSID's pool is sampled the flood count is an estimate, so one-off networks somewhat below the flood rate can raise the flood alert, and a long run of one-off networks below the flood rate can hide a later flood; heavy SSID corruption from a source without FCS checks can look like a flood and raise the flood alert for a normal AP; networks a BSSID beaconing more than one both answers for and beacons are reported apart, and don't alert on their own; and frame times aren't corrected for clock differences between sensors and the server, so a source whose clock runs far ahead holds the window of the BSSIDs it hears.
+
+    Shared sequence counter limits: a tool which randomizes its sequence numbers isn't found; counters are followed per receiver frequency, so a hopping source finds a pool more slowly than one locked to its channel; a pool of more than 64 BSSIDs alerts for each 64; sensor clocks more than 10 seconds apart weaken it, and a sensor on the pool's channel whose clock is off by more than about a minute can keep the pool from being found; and a pcapfile source read faster than real time (`realtime=false`) reorders frames too far for it.
 
 -
   name: "FORMATSTRING"
