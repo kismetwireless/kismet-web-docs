@@ -75,6 +75,8 @@ ui.sourceSections.add({
 
 `kismet.ui.sourceFields` adds rows to a section someone else owns, the same way `deviceDetailFields` does for the device panel: an `id`, the `section`, a `priority`, and the field entry.
 
+While the Data sources window is open, a running source's record also has `hwSiblings` when other capture drivers could open its hardware: an array of those drivers' listed interface records (`kismet.datasource.probed.*`).  Sections and fields can read it like any other field; it's absent otherwise.
+
 ## Source types
 
 `kismet.ui.sourceTypes` says what a kind of source is, for the window's titles and lists of interfaces.  The first match, by priority, is used.
@@ -89,6 +91,8 @@ ui.sourceSections.add({
 | `enableForm(intf, ctx)` | Returns a node with the options asked for before enabling an interface, in place of a plain Enable button |
 | `interfaces(list, ctx)` | Adds to or changes the listed interfaces, for drivers whose lister can't see a busy device |
 | `sortKey(intf)` | Orders the interfaces (default: by interface name) |
+
+Listed interfaces that are one piece of hardware usable by several drivers share one card, with a choice of driver.  Its title is the first member's `interfaceTitle`, or the hardware text, and `enableForm` is called for the chosen driver's interface.
 
 The cell module's entry, shortened:
 
