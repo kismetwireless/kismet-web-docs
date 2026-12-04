@@ -347,6 +347,12 @@ kernel device names, never from device-supplied strings.  Send no id when it isn
 for virtual devices, and when one bus device carries more than one radio.  `capture_hwid.h` in
 the capture framework builds every form.
 
+librtlsdr names devices only by index.  The rtl-sdr tools (`capture_hwid_rtlsdr.h`) pair each
+index with a USB device by comparing librtlsdr's descriptor strings with the ones the kernel
+shows in sysfs, taking devices with identical strings in USB list order; descriptor strings are
+compared, never copied into an id.  An index gets no id when the number of devices with its
+strings doesn't match, and on systems without sysfs.
+
 The server ignores an id of the wrong msgpack type or outside this grammar (and warns once per
 source type), and never shows ids: it publishes `kismet.datasource.probed.hw_key` and
 `kismet.datasource.hw_key`, a keyed hash of the source type's share group and the id under a key
