@@ -192,9 +192,15 @@ Options:
 
 The JSON has one object per interface with the same keys as the server's list:
 `kismet.datasource.probed.interface`, `.capture_interface`, `.options_vec`, `.hardware`,
-`.datasource_version`, `.in_use_uuid` (always all zeros: without a server nothing is in use) and
-`kismet.datasource.type_driver`, which carries only `kismet.datasource.driver.type` and
-`kismet.datasource.driver.description` (the server's record has more fields).
+`.datasource_version`, `.in_use_uuid` (always all zeros: without a server nothing is in use),
+`.hw_key` and `kismet.datasource.type_driver`, which carries only
+`kismet.datasource.driver.type` and `kismet.datasource.driver.description` (the server's record
+has more fields).
+
+Rows with the same non-empty `hw_key` are one radio listed by several source types, such as a USB
+Wi-Fi adapter listed by both `linuxwifi` and `usbwifi`.  The key is made with a secret chosen each
+time `kismet_list_sources` runs, so keys only match within one run's output; they can't be
+compared with the server's keys or with another run's.
 
 Exit status: 0 when every capture tool answered (whether or not it found devices), 2 when one or
 more failed or timed out, 1 for a usage or setup error, 130 when interrupted.

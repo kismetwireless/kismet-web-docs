@@ -193,6 +193,7 @@ A `KDSOPENSOURCEREPORT` carries all the information about a new datasource.
 | channel           | KismetDatasource.SubChanset  | *Optional* Fixed channel if not hopping                      |
 | hop_config        | KismetDatasource.SubChanhop  | *Optional* Channel hopping information                       |
 | hardware          | string                       | *Optional* Hardware / chipset                                |
+| hw_id             | string                       | *Optional, v3 only* Where the radio is attached; see [Hardware ids](#hardware-ids) |
 | message           | KismetExternal.MsgbusMessage | *Optional* User message                                      |
 | spectrum          | KismetExternal.SubSpecset    | *Optional* Spectrum options                                  |
 | uuid              | string                       | *Optional* Source UUID                                       |
@@ -323,6 +324,33 @@ Basic channel.  Channels are reported as strings, as they can represent complex 
 | interface | string | Supported interface (which can be passed via `-c [interface]` in Kismet for example) |
 | flags     | string | Required option flags (which will be passed via `-c [interface]:flags` in Kismet for example); flags can refine the interface parameters, etc. |
 | hardware  | string | *Optional* Hardware / chipset of device                      |
+| hw_id     | string | *Optional, v3 only* Where the device is attached; see [Hardware ids](#hardware-ids) |
+
+#### Hardware ids
+
+In the v3 (msgpack) protocol a capture tool can say where the radio behind a listed interface
+(`KDSINTERFACESREPORT` sub-interface field 7) or an opened source (`KDSOPENSOURCEREPORT` field 12)
+is attached, so the server can tell that interfaces listed by different source types are one
+radio.  The v2 protocol has no such field.  Both fields are optional; servers older than this
+feature ignore them.
+
+A hardware id is a string of at most 64 bytes in exactly one of these forms:
+
+| Form | Built from | Example |
+| ---- | ---------- | ------- |
+| `usb:<bus>-<port>[.<port>]...` | libusb's bus and port numbers (the Linux sysfs USB device name); bus and ports 1-255, 1 to 7 ports, no leading zeros | `usb:1-2.3` |
+| `pci:<domain>:<bus>:<dev>.<fn>` | the Linux sysfs PCI device name, lowercase hex, 4-8 digit domain | `pci:0000:03:00.0` |
+| `sys:<16 hex>` | FNV-1a 64 of the device's canonical `/devices/...` sysfs path, for anything else (SDIO, platform) | `sys:83144d3388180b49` |
+
+Two tools that drive the same device must send byte-equal ids, so build them from numbers and
+kernel device names, never from device-supplied strings.  Send no id when it isn't unambiguous:
+for virtual devices, and when one bus device carries more than one radio.  `capture_hwid.h` in
+the capture framework builds every form.
+
+The server ignores an id of the wrong msgpack type or outside this grammar (and warns once per
+source type), and never shows ids: it publishes `kismet.datasource.probed.hw_key` and
+`kismet.datasource.hw_key`, a keyed hash of the source type's share group and the id under a key
+chosen when the server starts.  Remote sources' ids are read but not used yet.
 
 #### `KisDatasource.SubPacket`
 
