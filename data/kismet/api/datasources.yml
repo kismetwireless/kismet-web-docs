@@ -37,6 +37,11 @@
     of each of the source's channels to the `[low, high]` frequencies it covers, in kHz.  Other
     datasources leave the field out.
 
+    `kismet.datasource.hw_key` is the hardware key of the radio a running local source uses, the
+    same value as `kismet.datasource.probed.hw_key` on that radio's rows in
+    `/datasource/list_interfaces`.  It is empty while the source isn't running, for remote sources,
+    and when the capture tool didn't report where the radio is attached.
+
 - 
   name: "Datasource details"
   uri: "/datasource/by-uuid/{UUID}/source"
@@ -253,9 +258,27 @@
     The Kismet UI uses this endpoint to provide the runtime list of potential capture devices in the 
     Datasources panel. 
 
-    This endpoint can be stressful for the Kismet server, depending on the type of hardware Kismet 
-    is runnig on.  It's recommended that a UI call this less frequently - for instance once every 
-    10 or 20 seconds. 
+    This endpoint can be stressful for the Kismet server, depending on the type of hardware Kismet
+    is runnig on.  It's recommended that a UI call this less frequently - for instance once every
+    10 or 20 seconds.
+
+    One radio can be listed by more than one source type: a USB Wi-Fi adapter shows up once for
+    `linuxwifi` (as `wlan0`) and once for `usbwifi` (as `mt7921-0`), and an RTL-SDR once for each of
+    the rtl-sdr types.  Interfaces on the same radio carry the same
+    `kismet.datasource.probed.hw_key`, a 16-hex-digit key; interfaces with no key (an empty
+    string) can't be matched to anything.  The `linuxwifi` and `usbwifi` capture tools report
+    keys; the other types list their interfaces with an empty key for now.  Keys are only compared within one share group
+    (`kismet.datasource.driver.hw_share_group` in the interface's `type_driver`: `wifi` for
+    linuxwifi and usbwifi, `rtlsdr` for the rtl-sdr types; types with no group only match
+    themselves).
+
+    A key is keyed with a secret chosen when Kismet starts: it says which interfaces are the same
+    radio, but not where the radio is attached, and keys from different runs of Kismet (or from
+    `kismet_list_sources`) can't be compared.  Don't store them.
+
+    `kismet.datasource.probed.in_use_uuid` is set when a running local source uses that interface,
+    by name or by hardware key, so the other types' rows for a radio in use are marked too; opening
+    one of them would take the radio from the running source.
 
 - 
   name: "Remote capture websocket"
