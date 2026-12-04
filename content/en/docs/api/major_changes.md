@@ -89,6 +89,10 @@ For about a week in November 2026, development builds put the phy's type in `kis
 
 **Window height.**  Web UI windows which were saved as tall as the browser open, and stay, at the current browser height, instead of the height from an earlier screen size.
 
+**Alert packets.**  [`/alerts/by-id/{ALERTID}/pcap.pcapng`](/docs/api/alerts/#alert-packets) downloads the packets the kismetdb log holds from around an alert, and [`/alerts/pcap/status.json`](/docs/api/alerts/#alert-packet-download-status) says whether downloads are available.  Alert records carry `kismet.alert.packet_timestamp`, the capture time of the packet which raised the alert, `0` without one.  New kismetdb logs have an index on packet time (`kis_log_packet_time_index`), which downloads need.
+
+**Karma reasons are bits.**  `dot11.karma.reason` is a set of bits: `1` answers for networks the BSSID doesn't advertise, `2` a beaconed pool, and the new `4`, one of many BSSIDs beaconing with one shared sequence number counter.  BSSIDs flagged for it carry `dot11.karma.seq_stream_id` and `dot11.karma.seq_stream_bssids`; see the [Wi-Fi API](/docs/api/wifi_dot11/).
+
 #### 2026-10-R1
 
 **Major change to device location data.**  Devices that report their own position (ADS-B aircraft, AIS vessels, Remote ID drones, MeshCore and Meshtastic nodes) previously had that position written into the device location.  The device location now always means where Kismet was when it heard the device, and the position the device reports is kept separately:

@@ -68,6 +68,8 @@ Kismet stores logs in the directory it is launched from.  This can be changed us
 log_prefix=/tmp/kismet
 ```
 
+The log directory should be writable only by the user running Kismet: other users who can write to it could change the logs, or plant files next to a new kismetdb log that sqlite takes into it.  After 2026-10-R1, Kismet reports an error when the kismetdb log directory can be written by every user, or by a group Kismet isn't running as, and notes when the directory belongs to another user (such as running Kismet with `sudo` from a home directory).  Kismet won't open a new kismetdb log, at startup or when the log [rotates](/docs/readme/logging/kismetdb/#rotating-kismetdb-logs), when a `-journal`, `-wal` or `-shm` file Kismet didn't make is already next to it, or when its file is moved or replaced while it is set up; the error says which.
+
 ## Log name templates
 
 The template used to create the logfile names can be changed in the Kismet configs using the `log_template` option.
@@ -97,6 +99,8 @@ Templates are defined with `%` codes:
 | %I | Multi-part log number padded with zeroes |
 | %l | Log type (kismet, pcapng, etc) |
 | %h | Home directory |
+
+A log name is taken when anything is already at it, or at its `.gz` or `.bz2` copy, or (after 2026-10-R1) at a `-journal`, `-wal` or `-shm` file a kismetdb log of that name left.  With `%i` (or `%I`) in the template, Kismet counts up to the next free name; without it, Kismet won't overwrite the file, and the error says to move it aside or add `%i`.
 
 
 

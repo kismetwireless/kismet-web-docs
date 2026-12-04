@@ -337,3 +337,101 @@
     as described in the [marked alerts](#all-alerts-marked) endpoint.
   return: |
     JSON list of alerts since `TIMESTAMP.UTIMESTAMP`
+
+-
+  name: "Alert packets"
+  uri: "/alerts/by-id/{ALERTID}/pcap"
+  added: "after 2026-10-R1"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  types: ["pcapng"]
+  uriparameters:
+    -
+      name: "ALERTID"
+      type: "number"
+      required: true
+      description: |
+        Alert ID, the decimal `kismet.alert.hash` value of the alert record.
+  parameters:
+    -
+      name: "window"
+      type: "number"
+      required: false
+      description: |
+        Seconds before and after the alert to include, from 1 to `kis_log_alert_pcap_max_seconds`;
+        by default `kis_log_alert_pcap_seconds`.
+    -
+      name: "filter"
+      type: "string"
+      required: false
+      description: |
+        `devices` (the default) for the packets whose source, destination, or transmitter is one
+        of the addresses the alert names, or `all` for every packet in the window.
+  docs: |
+    The packets the [kismetdb log](/docs/readme/logging/kismetdb/#alert-packet-downloads) holds
+    from around an alert, as a pcapng stream.  `window` and `filter` are read from the URL
+    query string or form-encoded POST variables.
+
+    The window is centred on the packet which raised the alert, `kismet.alert.packet_timestamp`
+    (its capture time, which a replay sets), or on `kismet.alert.timestamp` when no packet
+    raised it (`packet_timestamp` is `0`), and is in whole seconds.  An alert's addresses
+    leave out all-zero and broadcast addresses.
+
+    The response carries:
+
+    | Header | Contents |
+    | ------ | -------- |
+    | `X-Kismet-Alert-Pcap-Window` | The window, as `start-end` in seconds since the epoch |
+    | `X-Kismet-Alert-Pcap-Window-Clamped` | `1` when the end was cut back to now, since the alert is recent and later packets aren't logged yet; otherwise `0` |
+    | `X-Kismet-Alert-Pcap-Partial` | `1` when the current log file starts after the window does, so its first seconds are missing; otherwise `0` |
+
+    A download stops early at `kis_log_alert_pcap_max_packets` packets or
+    `kis_log_alert_pcap_max_mb` of packet data (keeping the earliest packets), after reading
+    5,000,000 packets of the window whether they match or not, or after 10 minutes; what was
+    sent is still a complete pcapng file, and the server's messages say why it stopped.  At
+    most 4 downloads run at once.
+
+    Only alerts in the alert backlog (`alertbacklog` in `kismet_memory.conf`) can be found,
+    and only packets in the current kismetdb log file.
+  return: |
+    A pcapng file of the packets in the window, in time order to the second (within a second,
+    in the order they were logged), named `kismet-alert-{ALERTID}.pcapng`.
+
+    Errors are answered before any pcapng data with one line of text.
+  responses:
+    success:
+      - [200, "Success"]
+    failure:
+      - [400, "Invalid alert ID, `window`, or `filter`, or `filter=devices` for an alert which names no addresses"]
+      - [404, "No alert with this ID in the backlog"]
+      - [410, "The current kismetdb log has no packets from the alert's time (rotated into an older file, or removed by kis_log_packet_timeout)"]
+      - [429, "Too many downloads running; a Retry-After header says when to try again"]
+      - [500, "The alert has no usable timestamp"]
+      - [503, "Downloads are off (the text says why, as reason_text in the status endpoint), or the log couldn't be read for the alert's time; the read error carries a Retry-After header"]
+
+-
+  name: "Alert packet download status"
+  uri: "/alerts/pcap/status"
+  added: "after 2026-10-R1"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  types: ["json"]
+  docs: |
+    Whether [alert packets](#alert-packets) can be downloaded now, and the limits a download
+    works within.
+  return: |
+    A JSON object:
+
+    | Field | Contents |
+    | ----- | -------- |
+    | `available` | Downloads can read the current kismetdb log |
+    | `reason` | Why they can't: `kismetdb_off` (no kismetdb log open), `packets_off` (`kis_log_packets=false`), or `index_off` (`kis_log_packet_time_index=false`); `""` when they can |
+    | `reason_text` | `reason` as a sentence, as a download's `503` answers it |
+    | `window_s` | The default `window`, `kis_log_alert_pcap_seconds` |
+    | `max_window_s` | The largest `window`, `kis_log_alert_pcap_max_seconds` |
+    | `max_packets` | `kis_log_alert_pcap_max_packets` |
+    | `max_bytes` | `kis_log_alert_pcap_max_mb`, in bytes |
+    | `max_streams` | Downloads which can run at once |
+    | `running` | Downloads running now |
+    | `deadline_s` | The longest a download runs, in seconds |
+    | `covered_since` | The earliest packet time, in seconds since the epoch, the current log file answers for; `0` when downloads aren't available |
