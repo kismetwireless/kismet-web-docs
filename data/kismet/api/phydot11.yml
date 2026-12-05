@@ -124,7 +124,7 @@
     | ----- | -------- |
     | `dot11.karma.suspect` | The BSSID answered for enough networks it doesn't advertise, beaconed enough different networks, or beaconed with one sequence number counter shared by enough other BSSIDs, to suggest a karma or mana attack |
     | `dot11.karma.reason` | Why it is suspect, as bits: `1` answers for networks it doesn't advertise, `2` a beaconed pool of networks (`3` both), `4` one of many BSSIDs beaconing with one shared sequence number counter (one radio posing as a pool of access points) |
-    | `dot11.karma.seq_stream_id` | Opaque id of the shared sequence number counter the BSSID was last flagged on (reason `4`); BSSIDs with the same id are one radio's pool.  Unique within a server run and below 2^53; a pool found again after its counter was lost gets a new id.  `0` otherwise |
+    | `dot11.karma.seq_stream_id` | Opaque id of the shared sequence number counter the BSSID was last flagged on (reason `4`); BSSIDs with the same id are one radio's pool.  Unique within a server run and below 2^53; a pool found again within 10 minutes after its counter was lost (a counter restart or a lost stream) keeps its id when most of the BSSIDs it is found with carried it, else it gets a new id; BSSIDs of another pool never take its id.  `0` otherwise |
     | `dot11.karma.seq_stream_bssids` | BSSIDs found sharing that counter, this one included, when it was flagged; more may have joined since.  `0` otherwise |
     | `dot11.karma.unbeaconed_ssids` | SSIDs it answered probes for, or sent only unicast beacons for, without broadcast-beaconing them |
     | `dot11.karma.probe_matched_ssids` | Unbeaconed SSIDs a client probed for near the time of the answer |

@@ -55,6 +55,8 @@ kis_log_journal_mode=wal
 
 After a crash or power loss, a WAL log is left as the `.kismet`, `.kismet-wal` and `.kismet-shm` files.  Keep all three together until `kismetdb_clean` makes it a single file again; it needs to be able to write to the log and its directory.  It also removes a `-shm` file, or an empty `-wal` file, left next to a finished log.
 
+After 2026-10-R1, a WAL log [moved or replaced](/docs/readme/logging/logging/#log-names-and-locations) while Kismet writes it isn't finished by Kismet: it still says WAL in its header, and part of what Kismet logged may be in its `-wal` file, either the one moved with it or, when only the `.kismet` file was moved, the one left at the old path, where it now goes with whatever file is there.  Kismet doesn't remove either, and an error says when it couldn't finish such a log.
+
 `persist` is the older mode.  While another program reads a persist log, Kismet can't save to it, and the data waits in memory.  Kismet keeps it for at most 2 minutes or 64 MB; past that it drops it, says so, and logs the devices again once saving works, and a rotation that's due goes ahead.  Reads by other programs can also be refused (`database is locked`) until Kismet's next save.  Ephemeral logs always use persist.
 
 In both modes, other programs may read a running log but not write to it: a write that holds the log locked makes Kismet's next insert fail, and Kismet stops logging to the file.
