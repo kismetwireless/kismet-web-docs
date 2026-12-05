@@ -81,6 +81,8 @@ After 2026-10-R1, the Insights views also group 802.11s mesh networks and multip
 
 After 2026-10-R1, the Insights time menu offers the last 5 minutes, 15 minutes, hour, or 24 hours.
 
+After 2026-10-R1, a finding with more than 8 devices lists the first 8 and *and N more*, which opens the rest in place, and they stay open as the findings refresh.
+
 Clicking a device opens its details, in sections for each kind of device; this is a Bluetooth LE tag reporting its battery:
 
 {{< screenshot name="webui-btle-device" alt="Bluetooth LE device details" >}}
