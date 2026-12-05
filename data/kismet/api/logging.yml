@@ -21,6 +21,11 @@
     After 2026-10-R1, each log has `kismet.logfile.rotate_overdue_since`: the time (unix seconds)
     the kismetdb log's next file was due but hasn't been started yet, or `0` when it isn't late.
 
+    After 2026-10-R1, each log also has `kismet.logfile.moved_since`: the time (unix seconds)
+    Kismet noticed the running kismetdb log was moved, replaced or removed from its path, or `0`;
+    and `kismet.logfile.error`: why the log isn't working as it should, or `""`.  Both
+    clear when the log rotates to a new file or closes.
+
 - 
   name: "Start a log"
   uri: "/logging/by-class/{LOGCLASS}/start"
