@@ -43,6 +43,21 @@ If there are no options, only the capture name is needed:
 source=wlan0 
 ```
 
+After 2026-10-R1, a source can also be written one option per line, as a [group](/docs/readme/configuring/configfiles/#grouped-definitions) named by a label, under the new name of the option, `kismet.source`.  A label on its own line is the interface:
+
+```
+kismet.source.wlan0
+kismet.source.wlan0.name=Wifi0
+kismet.source.wlan0.channels=1,6,11
+```
+
+which is the same as `kismet.source=wlan0:name=Wifi0,channels="1,6,11"` (`source=` is the older name of `kismet.source=`).  For an interface which can't be a label, give it as the value; the label is then also the source name, unless the group sets `name=`:
+
+```
+kismet.source.uplink=eth0.100
+kismet.source.uplink.type=wired
+```
+
 ### Launching Kismet with a source on the command line
 
 Sources are added with the `-c` option on the command line when launching Kismet.  This takes priority over any other configuration - if any source is provided on the command line, *only* the sources listed on the command line are used!

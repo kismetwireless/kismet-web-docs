@@ -51,6 +51,8 @@ Configuration options all take the form of:
 
 After 2026-10-R1, an option which takes a number needs the whole value to be a number: a value such as `100k`, `4x`, or `-1` for an option which can't be negative is logged as an error, with the file and line it came from, and the option's default is used instead.
 
+After 2026-10-R1, every option also has a namespaced name, such as `kismet.server.name` for `server_name` or `kismet.source` for `source`.  The shipped config files use the new names, with the old one noted as `(formerly ...)` beside each option, and messages name options by their new names.  The old names keep working, in any config file, and either name sets the same option.
+
 Some configuration options support repeated definitions, such as the 
 `source` option which defines a Kismet datasource:
 
@@ -145,5 +147,72 @@ log_types+=wiglecsv
 
 This will add to the `log_types` configuration instead of replacing it.
 
+### Grouped definitions
+
+After 2026-10-R1, the options which hold definitions (data sources, GPS devices, alert rates, and APSPOOF and SSIDCANARY rules) can be written one value per line, as a group named by a label, instead of all on one line.  The two forms are the same, and can be mixed:
+
+```
+kismet.source.wlan0
+kismet.source.wlan0.name=ath9k
+kismet.source.wlan0.channels=1,6,11
+```
+
+is
+
+```
+kismet.source=wlan0:name=ath9k,channels="1,6,11"
+```
+
+A group has three kinds of line:
+
+| Line | Meaning |
+|---|---|
+| `kismet.source.<label>` | The group's own line, with no value: the label, as written, is the header (the interface of a source, the type of a GPS) |
+| `kismet.source.<label>=<header>` | The group's own line, with the header as its value; for a source or GPS, the label is then also its name, unless the group sets `name=` |
+| `kismet.source.<label>.<option>=<value>` | One option, with its whole value |
+
+For example, for an interface which can't be a label, or to give a GPS a name:
+
+```
+kismet.source.uplink=eth0.100
+kismet.source.uplink.type=wired
+
+kismet.gps.laptop=serial
+kismet.gps.laptop.device=/dev/ttyACM0
+```
+
+* Labels are 1-64 letters, digits, `_` and `-`, starting with a letter or `_`.  They match in any case (`WLAN0` and `wlan0` are one group), and keep the spelling of the group's own line where it's used as a name or interface.  Option names are letters, digits and `_`, starting with a letter.
+* Values are taken whole, so a comma needs no quotes; any `"` in a value is dropped, as on one line.
+* The header given as a value can't be empty or hold a `:`.
+* Groups are only read under the new names: `source.wlan0.name=...` is ignored, with an error.
+* A group with any line Kismet can't read (a bad label or option name, an empty value, a line over the 8190-character limit) is left out whole, with one error naming the file and line of each problem.  A group must also fit the line limit when written as one line.
+* A group's own line set twice, other than by an override, uses the first, with an error.
+* Groups and one-line definitions are used in the order they're written; a group stands at its own line.
+
+Each kind of definition has its own rules:
+
+| Option | Group's own line | Options | A line Kismet can't read |
+|---|---|---|---|
+| `kismet.source` | required | any source option | leaves the group out, with an error |
+| `kismet.gps` | required | any GPS option | leaves the group out, with an error |
+| `alerts.rate` | optional; its value, or else the label, is the alert name | `limit`, `burst` | stops Kismet at startup |
+| `alerts.apspoof.rule` | optional; its value, or else the label, is the rule name | `ssid`, `validmacs` | stops Kismet at startup |
+| `alerts.ssidcanary.rule` | optional; its value, or else the label, is the rule name | `ssid` | stops Kismet at startup |
+
+See [alert rates](/docs/readme/alerts/alerts/#alert-rates), [APSPOOF rules](/docs/readme/alerts/alerts/#apspoof-rules), [data sources](/docs/readme/datasources/datasources/#source-definitions) and [GPS](/docs/readme/gps/gps_intro/#configuring-gps-in-kismet).
+
+#### Groups in an override
+
+In an override file, such as `kismet_site.conf`:
+
+| In the override | Result |
+|---|---|
+| `kismet.source.wlan1` and its options | adds the group to the sources defined before it |
+| `kismet.source.wlan0.channels=1,6` | replaces only that option of the `wlan0` group defined earlier |
+| `kismet.source.wlan0` or `kismet.source.wlan0=...` (with `=` or `+=`) | replaces the whole `wlan0` group defined earlier |
+| `kismet.source=...` | replaces every source defined earlier, groups included |
+| `kismet.source+=...` | adds a source |
+
+The same holds for every grouped option.
 
 

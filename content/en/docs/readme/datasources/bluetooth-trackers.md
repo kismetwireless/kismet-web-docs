@@ -68,7 +68,8 @@ This needs a GPS with a fix; without a GPS, Kismet still counts the time but no 
 These thresholds are fixed.  The alert rate can be changed, or the alert disabled, like any other alert:
 
 ```
-alert=TRACKERFOLLOW,0/min,0/sec
+alerts.rate.trackerfollow.limit=0/min
+alerts.rate.trackerfollow.burst=0/sec
 ```
 
 Kismet tracks each tracker by its Bluetooth address; a tracker which changes its address starts over as a new device.

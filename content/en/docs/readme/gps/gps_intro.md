@@ -62,6 +62,17 @@ GPS definitions take the form of:
 gps=[gpstype]:option1=value1,option2=value2
 ```
 
+After 2026-10-R1, a GPS can also be written one option per line, as a [group](/docs/readme/configuring/configfiles/#grouped-definitions) named by a label, under the new name of the option, `kismet.gps`.  The label is the GPS name, and the group's own line gives its type:
+
+```
+kismet.gps.laptop=serial
+kismet.gps.laptop.device=/dev/ttyACM0
+```
+
+which is the same as `kismet.gps=serial:device=/dev/ttyACM0,name=laptop` (`gps=` is the older name of `kismet.gps=`).
+
+A GPS without a `uuid=` option gets its UUID from its definition, so rewriting it as a group, or naming it by its label, can give it a new UUID.  Set `uuid=` to keep the one it has.
+
 GPS is configured in the [kismet.conf](/docs/readme/configuring/configfiles/) configuration file, or preferably, the [kismet_site.conf](/docs/readme/configuring/configfiles/#customizing-configs-with-kismet_siteconf) configuration override.
 
 

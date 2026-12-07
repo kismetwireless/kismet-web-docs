@@ -421,7 +421,7 @@ A value which isn't a valid time, or is out of range, is reported in the log, an
 {{<configopt device_rules_alert_backlog count>}}
 The most `DEVICERULE` alerts held back by the alert rate limit at once, by default 64.  Held-back alerts are raised as the limit allows, and when the queue is full the oldest is dropped.  `0` drops held-back alerts.
 
-The rate limit is set like other alerts, with `alert=DEVICERULE,...` in `kismet_alerts.conf`.
+The rate limit is set like other [alert rates](/docs/readme/alerts/alerts/#alert-rates), with `alerts.rate.devicerule.limit=` and `.burst=` in `kismet_site.conf`.
 {{</configopt>}}
 
 {{<configopt device_rules_jit true false>}}
