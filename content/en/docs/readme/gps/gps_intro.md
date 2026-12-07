@@ -73,6 +73,8 @@ which is the same as `kismet.gps=serial:device=/dev/ttyACM0,name=laptop` (`gps=`
 
 A GPS without a `uuid=` option gets its UUID from its definition, so rewriting it as a group, or naming it by its label, can give it a new UUID.  Set `uuid=` to keep the one it has.
 
+After 2026-10-R1, the UUID is computed with secrets left out: password-like option values and the `user:pass@` of a URI.  A definition without either keeps the UUID it had; one with a secret and no `uuid=` gets a new UUID once, after which changing the password doesn't change it, but two GPS lines which differ only in a password get the same one, and Kismet won't add the second (`409` from `/gps/add_gps`); give each its own `uuid=`.  The definition Kismet shows in the API, `kismet.gps.definition`, has the same secrets replaced by `<redacted>`.
+
 GPS is configured in the [kismet.conf](/docs/readme/configuring/configfiles/) configuration file, or preferably, the [kismet_site.conf](/docs/readme/configuring/configfiles/#customizing-configs-with-kismet_siteconf) configuration override.
 
 

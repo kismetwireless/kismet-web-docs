@@ -45,7 +45,7 @@ If you have a journal file, it is important that you combine it with the log bef
 
 ### WAL and persist journals
 
-After 2026-10-R1, Kismet saves the log every 10 seconds in one of two ways, set by:
+After 2026-10-R1, Kismet saves the log every `logging.kismetdb.commit_interval` seconds (10 by default; see [Commit interval](#commit-interval)) in one of two ways, set by:
 
 ```
 kis_log_journal_mode=wal
@@ -64,6 +64,20 @@ In both modes, other programs may read a running log but not write to it: a writ
 WAL needs a filesystem that can hold its shared memory index.  Each log file tries WAL when it opens; where sqlite can't use it, the file uses persist and Kismet says why.  Set `persist` when programs on *other computers* read the log while Kismet runs, such as a log on an NFS, SMB or sshfs share: the WAL index lives in memory on the machine running Kismet, so other machines can read a damaged log, or none at all.
 
 The `kismetdb_*` tools no longer clean (`VACUUM`) a log that Kismet is still writing; they print `Not cleaning` with the reason and read it as it is.
+
+### Commit interval
+
+After 2026-10-R1, how often Kismet saves what it has logged to the kismetdb file is set by:
+
+```
+logging.kismetdb.commit_interval=10
+```
+
+in seconds, from 1 to 60; the default is 10.  Whatever was logged since the last save is lost if Kismet is killed, crashes, or loses power, so a shorter interval loses less, at the cost of more frequent writes.
+
+In WAL mode a save is cheap, and the WAL is still copied into the log (a checkpoint) at most every 10 seconds, however short the interval.  A WAL save isn't synced to disk until the next checkpoint, so after a power loss (unlike a crash or kill) a WAL log may lose up to the last checkpoint.  In persist mode every save syncs the log to disk, so a short interval writes to the disk more often.  While another program reads a persist log, Kismet tries to save again every interval, and checks the 2 minute and 64 MB limits at each try.
+
+A value outside 1 to 60 is clamped to the nearest end, and Kismet says so.  The older name `kis_log_commit_interval` also works.
 
 ## Kismetdb ephemeral and timed logs
 

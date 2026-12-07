@@ -344,9 +344,24 @@ Generally, there is no reason to turn this off.
 
 
 {{<configopt retry_on_source_error true false>}}
-Kismet will try to re-open a source which is in an error state after five seconds.  This helps Kismet re-open sources which are disconnected or have a driver error.
+Kismet will try to re-open a source which is in an error state after five seconds (or longer, with `kismet.sources.retry_max_delay` below).  This helps Kismet re-open sources which are disconnected or have a driver error.
 
 There is generally no reason to turn this off.
+{{</configopt>}}
+
+
+{{<configopt kismet.sources.retry_max_delay seconds>}}
+After 2026-10-R1, back off when re-opening a source which keeps failing.  By default (`5`), a source in error is re-opened every 5 seconds for as long as Kismet runs.
+
+Set above 5, a failing source waits 5 seconds after its first error, then twice as long for each failure in a row, up to this many seconds; a successful open starts over at 5.  The most it can be set to is `3600`; a larger value uses `3600`, and Kismet says so.  The error message for each failure says how long until the next try.
+
+```
+kismet.sources.retry_max_delay=60
+```
+
+waits 5, 10, 20, 40, and then 60 seconds between tries.
+
+The value is also served as `kismet.datasourcetracker.default.retry_max_delay` in [`/datasource/defaults`](/docs/api/datasources/).  The older name `source_retry_max_delay` also works, and Kismet reports it like other older option names.
 {{</configopt>}}
 
 

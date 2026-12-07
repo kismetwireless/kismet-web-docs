@@ -19,6 +19,10 @@
   docs: |
     Datasource defaults are defined in `kismet.conf`, and include options likw default hopping 
     behavior, hopping speeds, and other generic settings for all datasources. 
+
+    After 2026-10-R1, `kismet.datasourcetracker.default.retry_max_delay` is the longest wait, in
+    seconds, between attempts to re-open a failing source, set by
+    [`kismet.sources.retry_max_delay`](/docs/readme/datasources/datasources/#default-options).
   return: |
     JSON object of configured datasource defaults
 
@@ -41,6 +45,16 @@
     same value as `kismet.datasource.probed.hw_key` on that radio's rows in
     `/datasource/list_interfaces`.  It is empty while the source isn't running, for remote sources,
     and when the capture tool didn't report where the radio is attached.
+
+    `kismet.datasource.definition` is the source definition as the source was opened: the
+    interface and options given, with any options the source type adds or overrides merged in
+    (options in name order), and with the values of password-like options and the userinfo of
+    URIs (`ws://user:pass@host`) shown as `<redacted>`.
+
+    After 2026-10-R1, `kismet.datasource.name`, `kismet.datasource.interface` and
+    `kismet.datasource.capture_interface` are shown printable: control characters, hidden
+    characters and invalid UTF-8 are escaped as `\uXXXX` or `\xNN`, so they can't break a JSON
+    reply.
 
 - 
   name: "Datasource details"
@@ -72,12 +86,15 @@
   docs: |
     Dynamically add a new datasource at runtime. 
 
-    New datasources use a complete [source definition](/docs/readme/datasources/datasources/) line, 
+    New datasources use a complete [source definition](/docs/readme/datasources/datasources/) line,
     as if they were defined as a `source=` configuration option.
-  responses: 
+
+    After 2026-10-R1, a `definition` which is missing or isn't a string is refused with `400`.
+  responses:
     success:
       - [200, "Returned when the sources is *added*.  A source may be added which *cannot be opened*"]
-    failure: 
+    failure:
+      - [400, "The `definition` is missing or isn't a string"]
       - [-1, "Returned if the source can not be added, such as when the definition is invalid."]
   notes: |
     This endpoint will block until the source has been added.

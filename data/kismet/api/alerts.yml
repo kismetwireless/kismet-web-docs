@@ -110,6 +110,10 @@
     URL query string or from form-encoded POST variables, while `fields` is read from the JSON
     request.
 
+    After 2026-10-R1, `fields` must be an array of field names or `[field, rename]` pairs; any
+    other `fields` (such as `null` or a string) is refused with `400`.  A request with no body,
+    such as a plain `GET`, or without `fields`, returns every field.
+
     Only alerts in the alert backlog (the last *N* alerts, set by `alertbacklog` in
     `kismet_memory.conf`) are available.
   return: |
@@ -174,27 +178,30 @@
       type: "string"
       required: true
       description: |
-        Name of the alert.  Alert names are converted to upper case.
+        Name of the alert, 1 to 64 of `A-Z`, `a-z`, `0-9`, `_` and `-`.  Alert names are
+        converted to upper case.
     -
       name: "description"
       type: "string"
       required: true
       description: |
-        Description of the alert, shown in the alert definitions.
+        Description of the alert, shown in the alert definitions.  Up to 1024 bytes, with no
+        control characters.
     -
       name: "class"
       type: "string"
       required: true
       description: |
         Class of the alert, such as `SYSTEM`, `DENIAL`, `SPOOF`, or `EXPLOIT`; see the
-        [alert types](#alert-types) above.
+        [alert types](#alert-types) above.  The same rule as `name`: 1 to 64 of `A-Z`, `a-z`,
+        `0-9`, `_` and `-`.
     -
       name: "severity"
       type: "number"
       required: true
       description: |
-        Alert severity; one of `0`, `5`, `10`, `15`, or `20`.  See the
-        [alert severities](#alert-severities) above.
+        Alert severity; one of `0`, `5`, `10`, `15`, or `20`, as a JSON integer (`10.0` or
+        `"10"` is refused).  See the [alert severities](#alert-severities) above.
     -
       name: "throttle"
       type: "string"
@@ -214,18 +221,25 @@
       type: "string"
       required: false
       description: |
-        Phy the alert applies to.  If omitted, or `any`, the alert applies to all phys.
+        Phy the alert applies to.  If omitted, empty, or `any`, the alert applies to all phys.
+        Up to 64 bytes, with no control characters.
   docs: |
     Define a new alert type, so that it can be raised with the [raise alerts](#raise-alerts)
     endpoint.
 
     Alerts can only be defined once; an alert which is already defined (including alerts defined
     in the Kismet config files) can not be redefined.
+
+    After 2026-10-R1, every field is checked before the alert is defined: a field which is
+    missing, of the wrong type, or breaks its rule is refused with `400` and a message naming the
+    field (never its value).  A `phyname` which names no phy is `404`; earlier versions answered
+    `400`.
   responses:
     success:
       - [200, "Alert defined"]
     failure:
-      - [400, "Invalid request, unknown severity, unparseable throttle or burst rate, or unknown phy"]
+      - [400, "Invalid request: a missing or invalid field (the message names it), an unknown severity, or an unparseable throttle or burst rate"]
+      - [404, "No phy matches `phyname`"]
       - [503, "Alert already defined"]
       - [504, "Alert could not be activated"]
 
@@ -241,43 +255,44 @@
       type: "string"
       required: true
       description: |
-        Name of a defined alert type, in upper case.
+        Name of a defined alert type, 1 to 64 of `A-Z`, `a-z`, `0-9`, `_` and `-`.
     -
       name: "text"
       type: "string"
       required: true
       description: |
-        Alert text.
+        Alert text, up to 1024 bytes, with no control characters (tab and newline included).
     -
       name: "bssid"
       type: "string"
       required: false
       description: |
-        MAC address of the network (or transmitter) associated with the alert.
+        MAC address of the network (or transmitter) associated with the alert, as
+        `AA:BB:CC:DD:EE:FF`, or empty.
     -
       name: "source"
       type: "string"
       required: false
       description: |
-        Source MAC address associated with the alert.
+        Source MAC address associated with the alert, as `AA:BB:CC:DD:EE:FF`, or empty.
     -
       name: "dest"
       type: "string"
       required: false
       description: |
-        Destination MAC address associated with the alert.
+        Destination MAC address associated with the alert, as `AA:BB:CC:DD:EE:FF`, or empty.
     -
       name: "other"
       type: "string"
       required: false
       description: |
-        Other MAC address associated with the alert.
+        Other MAC address associated with the alert, as `AA:BB:CC:DD:EE:FF`, or empty.
     -
       name: "channel"
       type: "string"
       required: false
       description: |
-        Channel associated with the alert.
+        Channel associated with the alert, up to 64 bytes, with no control characters.
   docs: |
     Raise an alert from an external tool.  The alert must already be defined, either in the Kismet
     configuration or with the [define an alert](#define-an-alert) endpoint.
@@ -285,11 +300,18 @@
     Raised alerts are rate limited by the alert throttle and burst rates, include the current GPS
     location when available, are added to the alert backlog, logged, and sent to the
     [eventbus](/docs/api/eventbus/) and messagebus like alerts generated by Kismet.
+
+    After 2026-10-R1, every field is checked before the alert is raised: a field which is missing,
+    of the wrong type, or breaks its rule is refused with `400` and a message naming the field
+    (never its value).  A MAC address must be exactly `AA:BB:CC:DD:EE:FF` (six hex octets
+    separated by `:`) or empty; masks and short addresses are refused.  An alert name which isn't
+    defined is `404`; earlier versions answered `400`.
   responses:
     success:
       - [200, "Alert raised"]
     failure:
-      - [400, "Unknown alert type, invalid MAC address, or alert throttle reached"]
+      - [400, "Invalid request: a missing or invalid field (the message names it), or alert throttle reached"]
+      - [404, "No alert matches `name`"]
 
 -
   name: "All alerts (marked)"

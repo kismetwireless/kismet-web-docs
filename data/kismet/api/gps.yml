@@ -19,8 +19,15 @@
     Each GPS includes its current location, the fix quality (`kismet.gps.satellites_used`, 
     `kismet.gps.satellites_visible`, `kismet.gps.hdop`, `kismet.gps.vdop`, `kismet.gps.precision_h`, 
     `kismet.gps.precision_v`, `kismet.gps.signal_cn0`, and `kismet.gps.signal_quality`), and, 
-    for receivers which report them, the [satellites in view](/docs/readme/gps/gps_intro/#satellites) 
+    for receivers which report them, the [satellites in view](/docs/readme/gps/gps_intro/#satellites)
     in `kismet.gps.satellites`.
+
+    After 2026-10-R1, `kismet.gps.definition` is redacted: the value of any password-like option
+    (a name holding `password`, `passwd`, `secret`, `token`, `psk`, `apikey` or `api_key`, the
+    names `key`, `pass` and `pw`, and names ending in `_key`, `_pass` or `_pw`) and the userinfo of
+    a URI (`tcp://user:pass@host` becomes `tcp://<redacted>@host`) show as `<redacted>`.  GPS
+    names are shown printable: control characters, hidden characters and invalid UTF-8 are
+    escaped as `\uXXXX` or `\xNN`.
 
 - 
   name: "Add a GPS device"
@@ -35,11 +42,19 @@
       required: true
       description: "GPS [configuration](/docs/readme/gps/gps_intro/#configuring-gps-in-kismet) line"
   docs: |
-    Add a new GPS to Kismet 
-  responses: 
-    success: 
-      - [200, "GPS successfully removed"]
-    failure: 
+    Add a new GPS to Kismet
+
+    After 2026-10-R1, a `definition` which is missing or isn't a string is refused with `400`,
+    and a GPS whose UUID is already used by another GPS is refused with `409`.  A GPS without a
+    `uuid=` option gets its UUID from its definition with secrets left out, so two definitions
+    which differ only in a password (or `user:pass@` in a URI) get the same UUID; give one its
+    own `uuid=`.
+  responses:
+    success:
+      - [200, "GPS successfully added"]
+    failure:
+      - [400, "The `definition` is missing or isn't a string"]
+      - [409, "Another GPS already uses this GPS's UUID"]
       - [-1, "GPS could not be added, for example due to an invalid definition line"]
 
 - 
