@@ -73,6 +73,8 @@ Include a config file; this file is parsed immediately, and the file **must** ex
 Include an **optional** config file.  If this file does not exist, Kismet will generate a warning, but continue working.
 {{</configopt>}}
 
+After 2026-10-R1, a config file which includes itself, directly or through other included files, or includes nested more than 16 files deep, is refused with an error naming the file, and Kismet exits.
+
 
 {{<configopt opt_override "/path/to/file">}}
 Include an **optional OVERRIDE** config file.  This is a special file which is loaded at the **end** of all other configuration.  Any configuration options found in an override file **replace all other instances of those configurations**.  This is a very powerful mechanism for provisioning multiple Kismet servers or making a config which survives an upgrade and update to the newest configuration files when running from git.

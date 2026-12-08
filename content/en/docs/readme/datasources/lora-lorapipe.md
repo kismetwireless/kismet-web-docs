@@ -154,7 +154,7 @@ Additional channels and keys are set in `kismet_meshtastic.conf`, as `meshtastic
 meshtastic_key=MyChannel,AQ==
 ```
 
-The channel name must exactly match the Meshtastic channel name, and the key is the base64 key shown by the Meshtastic apps or in a channel URL.
+The channel name must exactly match the Meshtastic channel name, and the key is the base64 key shown by the Meshtastic apps or in a channel URL.  After 2026-10-R1, a line with no key (`MyChannel,`) or with extra fields after the key is reported as an error and skipped; the same applies to `meshcore_key`.
 
 The number of messages kept per channel is set with `meshtastic_num_messages`, by default `128`.
 
