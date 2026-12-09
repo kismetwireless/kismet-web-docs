@@ -35,6 +35,7 @@ The DIAG source needs a Qualcomm-based modem which exposes its DIAG port:
 * **Quectel RM500Q** series (SDX55).
 * **Quectel EG25-G / EC2x / EG2x** (MDM9607).  These need an [SPC unlock](#spc-unlock) before the modem accepts a log mask.
 * **Telit LM960** (SDX24).
+* **Sierra Wireless EM7305 and EM7355** (MDM9x15).  After 2026-10-R1, their LTE RRC records (`0xB0C0`, version 6) are decoded: the serving cell's SIB1 identity, the cell alerts, and the RRC messages in GSMTAP.
 
 The supported modem models for the AT source are listed on the [cell AT](/docs/readme/datasources/cell-at/#supported-hardware) page.  A modem without a DIAG port, or one from a vendor which doesn't use Qualcomm chipsets, can only use the AT source.
 

@@ -67,7 +67,7 @@ The AT source supports Quectel, Telit, and Fibocom modems through their engineer
 * **Fibocom FM350-GL** (5G NR and LTE, MediaTek T700): after 2026-10-R1, serving and neighbor cells, LTE and NR, from `AT+GTCCINFO?`, with the LTE serving cell's SNR.  These modems have no full band scan.  Other Fibocom modems are used if they answer `AT+GTCCINFO?`; the Dell-packaged FM101-GL doesn't.
 * **Fibocom L850-GL and L860-GL** (LTE, Intel XMM 7360 / 7560): after 2026-10-R1, the serving and neighbor LTE cells from Intel's `AT+XMCI=1` survey, with each cell's PCI, channel, RSRP, RSRQ, and SNR.  Other modems on Intel XMM chips are used if they answer `AT+XMCI=1` with cell rows.  These modems have no full band scan.
 
-The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.
+The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.  After 2026-10-R1, the older Sierra Wireless modules on MDM9x15 and MDM9x30 chips (EM7305, EM7355, EM7455, MC7455) report the LTE serving cell from `AT!GSTATUS?` with its RSRP, RSRQ, and bandwidth; while one of them is camped on GSM or WCDMA, no cell is reported.
 
 A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.  After 2026-10-R1, such a modem opens as long as it answers at least one of the registration tests (`AT+C5GREG=?`, `AT+CEREG=?`, or `AT+CREG=?`).
 
