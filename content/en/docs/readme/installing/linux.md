@@ -69,13 +69,7 @@ output from the `configure` command for missing components.
 
 #### RTL-433 SDR
 
-For rtl-433 SDR support, you will need the [rtl_433 tool](https://github.com/merbanan/rtl_433).  On more modern distributions this is available as a package:
-
-```bash
-sudo apt install rtl-433
-```
-
-If it is not available as a package on your distribution, you will need to compile it from source.
+rtl-433 SDR support needs only librtlsdr (`librtlsdr-dev` on Debian and Ubuntu).  After 2026-10-R1 the rtl_433 decoders are built into Kismet's capture tool, so the separate [rtl_433 tool](https://github.com/merbanan/rtl_433) is no longer needed.  Earlier versions need it installed (`sudo apt install rtl-433` on most distributions).
 
 #### Libwebsockets
 

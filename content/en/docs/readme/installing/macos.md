@@ -50,7 +50,7 @@ You will need to install the `brew` tool from [brew.sh](https://brew.sh).  There
 
 ```bash
 brew install pkg-config python3 libpcap protobuf protobuf-c pcre \
-librtlsdr libbtbb ubertooth libusb openssl libwebsockets rtl_433 \
+librtlsdr libbtbb ubertooth libusb openssl libwebsockets \
 mosquitto sqlite
 ```
 

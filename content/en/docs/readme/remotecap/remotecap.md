@@ -68,6 +68,36 @@ Remote captures connect to Kismet via Websockets (modern) or raw TCP (legacy).
 
 Remote captures default to websockets mode unless `--tcp` is passed.
 
+### Reconnecting 
+
+By default, a remote capture keeps retrying: when the connection to Kismet is lost or the capture fails, it waits and connects again, starting a new capture process for each connection.  To exit instead, pass `--disable-retry`.
+
+{{<argument disable-retry>}}
+Exit when the connection to Kismet closes or the capture fails, instead of connecting again.
+{{</argument>}}
+
+### Stopping a remote capture 
+
+After 2026-10-R1, stopping a retrying remote capture with `SIGTERM`, `SIGINT` (control-c), or `SIGHUP` also stops its capture process, and waits for it to release the capture device before exiting.  A capture process which hasn't exited after 5 seconds is killed.  A second stop signal kills the capture process and exits at once.
+
+On Linux, the capture process also exits if the remote capture tool is killed outright, so a stale capture process isn't left holding the device.
+
+### Privileges between connections 
+
+A retrying remote capture runs as two processes: a waiting process, which stays running between connections, and a capture process for each connection.
+
+After 2026-10-R1, on Linux, when the remote capture is installed setuid or run as root, the waiting process gives up its privileges once the first capture is running: a setuid tool drops to the user who ran it, and one run as root keeps uid 0 but drops every capability.  Each reconnect starts the capture tool fresh, with the same privileges it was launched with, so it opens the device as it did the first time.  If the capture tool fails to start 3 times in a row, the remote capture exits.
+
+This is defense in depth, not containment: a tool run as root is still uid 0 between connections.  A setuid tool, once dropped, counts against that user's process limit.
+
+The remote capture keeps its privileges between connections, as it did before, when:
+
+* It runs on macOS or a BSD.
+* It was started with `no_new_privs` or securebits set (as by some service managers or container runtimes), or through a loader such as `ld.so` or valgrind.
+* It runs as pid 1, such as the main process of a container.
+* The capture tool has already started threads or changed its own privileges before connecting.
+* There is nothing to drop.
+
 ### Datasources must be unique 
 
 Every datasource in Kismet must have a unique identifier, the source UUID. Kismet calculates this using the MAC address (when available) of the capture device, or on other source types, the serial number, USB information, or other identifying characteristics.

@@ -43,8 +43,8 @@ After 2026-10-R1:
   0750 in the suid group with the file capabilities
   `cap_net_raw,cap_net_admin+ep`; `cap_net_raw+ep` alone works for interfaces
   which are already up.  It refuses to capture as root.
-* The helpers which run an external tool (`kismet_cap_sdr_rtl433`, which runs
-  `rtl_433`, and `kismet_cap_sdr_zigbee900`, which runs its decoder script)
+* The helpers which ran an external tool (`kismet_cap_sdr_rtl433`, which ran
+  `rtl_433` before 2026-10-R1, and `kismet_cap_sdr_zigbee900`, which runs its decoder script)
   are no longer installed setuid by `make suidinstall`.  They run as the user
   who launched Kismet, which needs access to the RTL-SDR USB device through
   udev rules instead.  The Kismet packages install and enable udev rules for

@@ -65,10 +65,10 @@ Serial numbers can be found using the standard rtlsdr tools, like rtl_test:
 ```
 $ rtl_test
 Found 4 device(s):
-  0:  NooElec, NESDR Nano 3, SN: 2686186936
-  1:  NooElec, NESDR Nano 3, SN: 1177459274
-  2:  NooElec, NESDR Nano 3, SN: 2664167682
-  3:  NooElec, NESDR Nano 3, SN: 0572734167
+  0:  NooElec, NESDR Nano 3, SN: 00000101
+  1:  NooElec, NESDR Nano 3, SN: 00000102
+  2:  NooElec, NESDR Nano 3, SN: 00000103
+  3:  NooElec, NESDR Nano 3, SN: 00000104
 ```
 
 ### Multiple RTL-SDR devices

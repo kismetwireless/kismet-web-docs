@@ -63,7 +63,7 @@ The AT source supports Quectel, Telit, and Fibocom modems through their engineer
 * **Quectel RM500Q series** (5G NR and LTE, Qualcomm SDX55): RM500Q-AE, RM500Q-GL, RM502Q-AE, RM505Q-AE, RM510Q-GL, RG500Q-EA, and RG502Q-EA.  Serving cell (LTE, NR5G-SA, and NR5G-NSA), neighbor cells, and full band scans (`AT+QSCAN`).
 * **Quectel RM520N-GL series** (5G NR and LTE, Qualcomm SDX62): RM520N-GL, RM520N-CN, RM530N-GL, RG520N-NA, RG520N-EB, RG520N-EU, RG520N-LA, RG520N-GT, and RG525F-NA.  Serving cell, neighbor cells, and full band scans.  The RM520N-GL is the reference modem for the DIAG source.
 * **Quectel EG25-G series** (LTE Cat 4): EG25-G, EG25-GL, EC25-AF, EC25-AU, EC25-E, EG91, EG95, EM05-G, and EM05-CE.  Serving cell (LTE only) and neighbor cells.  These modems have no full band scan.
-* **Telit LM960** (LTE Cat 18): LM960 and LM960A18.  Serving cell from `AT#RFSTS` and `AT#SERVINFO` (after 2026-10-R1, with the RSSI and band from `AT#RFSTS`), and the `AT#CSURVC` cell survey as the full scan.
+* **Telit LM960** (LTE Cat 18): LM960 and LM960A18.  Serving cell from `AT#RFSTS` and `AT#SERVINFO` (after 2026-10-R1, with the RSSI and band from `AT#RFSTS`), neighbor cells from `AT#MONI`, and the `AT#CSURVC` cell survey as the full scan.  After 2026-10-R1, cells from `AT#MONI` carry the received power (`PWR`) as their RSSI, and the network name it reports no longer ends in a stray carriage return.
 * **Fibocom FM350-GL** (5G NR and LTE, MediaTek T700): after 2026-10-R1, serving and neighbor cells, LTE and NR, from `AT+GTCCINFO?`, with the LTE serving cell's SNR.  These modems have no full band scan.  Other Fibocom modems are used if they answer `AT+GTCCINFO?`; the Dell-packaged FM101-GL doesn't.
 * **Fibocom L850-GL and L860-GL** (LTE, Intel XMM 7360 / 7560): after 2026-10-R1, the serving and neighbor LTE cells from Intel's `AT+XMCI=1` survey, with each cell's PCI, channel, RSRP, RSRQ, and SNR.  Other modems on Intel XMM chips are used if they answer `AT+XMCI=1` with cell rows.  These modems have no full band scan.
 
@@ -186,6 +186,8 @@ $ kismet_cap_cell_diag --connect host:2501 --user U --password P --source celldi
 ```
 
 After 2026-10-R1, a remote cell source is never hopped automatically, like a local one.  Before then, the server tried to hop it with no channels, and the capture tool exited and reconnected every few seconds.
+
+After 2026-10-R1, an AT source opened again in the same capture tool starts fresh, as a newly started capture tool does: a scan strategy, clock anchor interval, or band lock requested for an earlier open which never started capturing isn't applied, and the observation and `RawAT` counts start again from zero.
 
 ### libusb (macOS and Linux)
 
