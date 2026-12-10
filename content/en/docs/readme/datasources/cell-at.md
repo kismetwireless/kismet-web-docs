@@ -69,7 +69,11 @@ The AT source supports Quectel, Telit, and Fibocom modems through their engineer
 
 The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.  After 2026-10-R1, the older Sierra Wireless modules on MDM9x15 and MDM9x30 chips (EM7305, EM7355, EM7455, MC7455) report the LTE serving cell from `AT!GSTATUS?` with its RSRP, RSRQ, and bandwidth; while one of them is camped on GSM or WCDMA, no cell is reported.
 
-A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.  After 2026-10-R1, such a modem opens as long as it answers at least one of the registration tests (`AT+C5GREG=?`, `AT+CEREG=?`, or `AT+CREG=?`).
+A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CGREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.  After 2026-10-R1, such a modem opens as long as it answers at least one of the registration tests (`AT+C5GREG=?`, `AT+CEREG=?`, `AT+CGREG=?`, or `AT+CREG=?`).
+
+After 2026-10-R1, these reads report the network (MCC and MNC) and the cell's area code and cell ID, so the cell is placed.  To get them, the source sets the registration reads to their detailed form (`AT+CxREG=2`) and the operator to numeric (`AT+COPS=3,2`), and puts the modem's own settings back when the source closes.
+
+After 2026-10-R1, the same reads are also the fallback for a modem whose vendor survey command stops reporting a cell: after 3 polls in a row with no serving cell from it, the standard reads run as well, and the vendor command is tried every 10th poll until it reports a cell again.  Cells found this way are marked as from the generic 3GPP reads.
 
 Modems are identified by their manufacturer (`AT+CGMI`), and the commands each one supports are probed when the source opens, instead of assumed from the model.
 

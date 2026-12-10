@@ -134,6 +134,8 @@ By default, Kismet generates a random JWT key on startup, each time Kismet is st
 If you wish JWT sessions to persist, set a persistent key here, however this typically is not needed.
 
 After 2026-10-R1, a key set here must be at least 32 characters; Kismet won't start with a shorter one.  Remove the option to go back to a random key for each run.
+
+Anyone who knows a fixed key can make a login token for this server without the password, and changing the password doesn't end tokens made with it.  Keep it secret, long and random, in a config file only Kismet's user can read, and change it if it leaks.
 {{</configopt>}}
 
 {{<configopt httpd_jwt_issuer issuer>}}

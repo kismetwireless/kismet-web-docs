@@ -45,7 +45,7 @@ Bluetooth LE devices using rotating random addresses are often heard only once o
 
 
 {{<configopt tcp_buffer_kb kb>}}
-Kismet allocates a 512Kb buffer for incoming remote datasources, for each datasource.  On very RAM-limited devices, this may be a significant percentage of the available resources; The size of the buffer can be tuned.  Tuning this value too small may cause "buffer full" errors if the buffer cannot be serviced quickly enough.
+This option was meant to size the buffer for incoming remote datasources, but Kismet never used the value.  After 2026-10-R1 it is ignored, and a config that still sets it logs that it is ignored; it can be removed.
 {{</configopt>}}
 
 
@@ -53,6 +53,13 @@ Kismet allocates a 512Kb buffer for incoming remote datasources, for each dataso
 Kismet allocates a 512Kb buffer for datasource IPC, for each datasource.  On very RAM-limited devices, this may be a significant percentage of the available resources; The size of the buffer can be tuned.  
 
 Tuning this value too small may cause "buffer full" errors if the buffer cannot be serviced quickly enough.
+{{</configopt>}}
+
+
+{{<configopt kismet.packets.threads threads>}}
+The number of threads that process packets.  The default, `0`, uses a quarter of the CPU cores, and at least 4.
+
+After 2026-10-R1, at most 64 threads are used: each thread keeps its own packet backlog, so memory held by queued packets grows with the thread count, and more threads mostly contend for the same devices.  A larger value is reduced to 64, and a negative value uses the default; Kismet logs a message for either.
 {{</configopt>}}
 
 
