@@ -106,6 +106,23 @@ A SDR RTL_433 source in Kismet can be configured to other frequencies with the `
 source=rtl433-4:name=foo,channel=915MHz
 ```
 
+### Hopping between frequencies
+
+After 2026-10-R1, an rtl433 source can hop between several frequencies with one dongle, and can be retuned from the web UI or the [datasource API](/docs/api/datasources/) like other sources.  List the frequencies with `channels=`:
+
+```
+source=rtl433-0:name=sensors,channels="433.92MHz,915MHz"
+```
+
+* A source with two or more frequencies hops; one with a single frequency (or only `channel=`) stays on it, as before.  `channel_hop=false` keeps a list without hopping.
+* By default the source stays 60 seconds on each frequency.  `channel_hoprate` changes this, down to 10 seconds per frequency at the fastest (`channel_hoprate=6/min`); faster rates are slowed to that.
+* Each sensor record keeps the frequency it was heard on.
+* A frequency the dongle can't tune is skipped for 10 minutes.
+
+A hopping dongle hears one frequency at a time: a sensor that sends every 30 to 60 seconds is only heard while its frequency is tuned, and one that sends less often than the hop cycle can be missed for several cycles.  Each hop is also blind for up to about a second.  To watch two bands all the time, use two dongles, each with a fixed `channel=`.
+
+Hopping needs a current `kismet_cap_sdr_rtl433`.  A remote capture running an older one can't change frequency: the source stays on its one frequency, the server logs once that the capture tool is too old to hop, and the web UI doesn't offer channel control for it.
+
 ### Signal levels
 
 When `rtl_433` reports signal levels (`-M level`), Kismet uses the `rssi` and `noise` values as the device signal.  These are levels in dB relative to the full scale of the radio (dBFS), not dBm, and Kismet shows them as an RSSI-type signal.  Without `-M level` the devices have no signal.
@@ -147,7 +164,23 @@ or raw hz:
 source=rtl433-0:channel=915000000
 ```
 
-After 2026-10-R1, the frequency is used exactly as given, between 1MHz and 2200MHz.  The unit can be in any case (`MHz`, `mhz`, `KHz`, `Hz`), and spaces are allowed around the value and before the unit (`433.92 MHz`).  Anything else, such as a negative or unknown unit, fails the open.  `frequency=` is accepted as another name for `channel=`.
+After 2026-10-R1, the frequency is used exactly as given, between 1MHz and 2200MHz.  The unit can be in any case (`MHz`, `mhz`, `KHz`, `Hz`), and spaces are allowed around the value and before the unit (`433.92 MHz`).  Anything else, such as a negative or unknown unit, fails the open.  `frequency=` is accepted as another name for `channel=`.  With `channels=` as well, `channel=` is the frequency the source starts on.
+{{</configopt>}}
+
+{{<configopt channels "freq1,freq2,...,freqN">}}
+After 2026-10-R1: the frequencies to hop between (see [Hopping between frequencies](#hopping-between-frequencies)), in quotes and comma separated, up to 32.  Each needs a unit, with no spaces: `433.92MHz`, `868300kHz`, `915000000Hz`.  A bad entry fails the open and names the entry.  Without `channel=`, the source starts on the first one.
+
+```
+source=rtl433-0:channels="433.92MHz,868.3MHz,915MHz"
+```
+{{</configopt>}}
+
+{{<configopt channel_hop true false>}}
+After 2026-10-R1: turn hopping on or off.  A source with two or more `channels=` hops unless this is `false`.
+{{</configopt>}}
+
+{{<configopt channel_hoprate "rate/sec" "rate/min">}}
+After 2026-10-R1: how often the source hops; by default once a minute (`1/min`), and at most every 10 seconds (`6/min`).
 {{</configopt>}}
 
 ### Radio control options

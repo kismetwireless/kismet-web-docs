@@ -35,11 +35,13 @@ The Overview tab is a grid of cards from `kismet.ui.dashboardCards`.  Users arra
 | `needs` | The shared data it reads (below) |
 | `loading` | The outline shown until that data arrives: one or a list of `'stat'`, `'tabs'`, `'graph'`, `'histogram'`, `'bars'`, `'list'`, `'table'`, `'donut'`, `'text'` (the default), stacked top to bottom |
 | `settings` | Optional: the card's own settings (below), as a list or a function returning one |
-| `create(body, { actions, settings, dashboard })` | Builds the card; returns `{ update(data), show(), hide(), destroy() }`, all optional |
-| `forget(dashboard)` | Optional: called when the user deletes a dashboard, so the card can drop what it kept for that one (after 2026-10-R1) |
+| `multi` | Optional: `true` for a card that can be added many times to a dashboard, each copy with its own settings, such as a card per device (after 2026-10-R1).  Copies are added from the *Add a card* list or with `kismet.widgets.overview.addCard()`, and removed instead of hidden; at most 40 on a dashboard and 200 in all |
+| `wants(settings)` | Optional: the devices and values the card reads, as `{ devices: [key, ...], fields: [path, ...] }` (after 2026-10-R1).  The shown cards' wants are read in one request each refresh, into `data.deviceRecords`: a `Map` of device key (upper case) to `{ [path]: value }`, without devices the server no longer has; `null` on servers without `/devices/multikey` |
+| `create(body, { actions, settings, dashboard, instance, setTitle, openSettings })` | Builds the card; returns `{ update(data), show(), hide(), destroy() }`, all optional |
+| `forget(dashboard, instance)` | Optional: called when the user deletes a dashboard, or (with `instance`) removes a copy of a `multi` card, so the card can drop what it kept for it (after 2026-10-R1) |
 | `onClick(actions)` | Optional: called when the card is clicked (anywhere but its own buttons and links) |
 
-`actions.showTab(id)` switches to a tab (a pane id, or the id given to `addTable`), and `actions.showDevices(viewId)` to the device list on a view.  `dashboard` is the id of the dashboard the card is on, for a card that keeps state of its own in each one: the map card keeps its view in the setting `overview.map.view.<dashboard>`, and removes it in `forget(dashboard)`.  `show()` and `hide()` are called as the card comes on and off screen: when the Overview tab is shown or hidden, the user switches dashboards, or the card is added or hidden; a card that refreshes on its own timer can stop while it's hidden.
+`actions.showTab(id)` switches to a tab (a pane id, or the id given to `addTable`), and `actions.showDevices(viewId)` to the device list on a view.  `dashboard` is the id of the dashboard the card is on, for a card that keeps state of its own in each one: the map card keeps its view in the setting `overview.map.view.<dashboard>`, and removes it in `forget(dashboard)`.  For a `multi` card, `instance` is this copy's id; `setTitle(text)` sets the card's title (its own title when empty), and `openSettings()` opens its settings.  `show()` and `hide()` are called as the card comes on and off screen: when the Overview tab is shown or hidden, the user switches dashboards, or the card is added or hidden; a card that refreshes on its own timer can stop while it's hidden.
 
 ### Card settings
 
@@ -48,10 +50,12 @@ A card's settings are kept for each dashboard.  While arranging, a card with set
 | Field | |
 | ----- | - |
 | `id`, `title` | The setting |
-| `type` | `'bool'` (a checkbox) or `'choice'` (a list) |
+| `type` | `'bool'` (a checkbox) or `'choice'` (a list); after 2026-10-R1 also `'text'` (`maxLength`, 60 if not given, and `placeholder`), `'number'` (`min`, `max`), `'device'` (a device, chosen by searching; the value is its key, and `<id>_name`, `<id>_mac` and `<id>_phy` are kept with it) and `'deviceField'` (a value of the device in the `'device'` setting named by `device`; the value is its path, and `<id>_rrd`, the RRD beside it or `''`, and `<id>_title` are kept with it) |
 | `options` | For a choice: `[{ id, title }]` |
 | `default` | The value until the user picks one |
 | `group` | Optional: a heading the setting is listed under |
+
+`settings.set({ id: value, ... }, { rebuild })` keeps values from inside the card, which is made again with them unless `rebuild` is `false`.  Values kept with a setting (such as `<id>_name`) come back from `settings.get()` as stored, so check them.
 
 Give `settings` as a function when the choices come and go, as the map card does with the kinds of device and overlays plugins add.  The Devices, Active devices, and New devices cards have one setting, whether to draw the graph:
 
@@ -140,6 +144,20 @@ ui.dashboardCards.add({
 ```
 
 `kismet.widgets.charts` has `barList()`, `donut()`, `stat()`, `presenceStrip()`, `timeline()`, and `eventTimeline()`; `kismet.widgets.historyGraph()` draws RRD history, and `kismet.widgets.sparkline()` a small line.  All of them draw in the theme's colors.
+
+### Device value history
+
+After 2026-10-R1, the Overview's device cards graph a device value from the server's history of it when it keeps one.  A value with an RRD beside it named `<field>_rrd` is found on its own; a phy plugin whose RRD is named otherwise, holds changes, or belongs to a counter adds it to `kismet.ui.deviceHistory`:
+
+| Field | |
+| ----- | - |
+| `id`, `priority` | The entry; a lower priority is suggested first for a new card |
+| `field` | The value's path, like `'meter.device/meter.device.consumption'` |
+| `rrd` | The RRD's path |
+| `kind` | `'value'` (the RRD holds readings; the default) or `'change'` (it holds how much was added in each interval, like packets) |
+| `counter` | `true` for a value that only goes up, such as a meter reading, so its graph shows the change in each interval unless the user picks the reading |
+
+Values without a history are graphed from when the page opens.
 
 ## The map
 

@@ -124,8 +124,11 @@
       type: "number"
       required: false 
       description: |
-        Channel hopping speed, as channels per second.  To hop slower than one channel per second, 
+        Channel hopping speed, as channels per second.  To hop slower than one channel per second,
         use the formula `hoprate = 1 / (6 / N)` where N is the number of hops per minute.
+
+        Without `rate`, the source keeps its current rate.  After 2026-10-R1, a source with no rate
+        yet (it started locked to one channel) uses its `channel_hoprate=` option, or the global rate.
     - 
       name: "channels"
       type: "list of strings"
@@ -182,9 +185,16 @@
       required: true
       description: Source UUID 
   docs: | 
-    Enable hopping on the specified source. 
+    Enable hopping on the specified source.
 
     Most useful to enable hopping again after locking to a single channel.
+
+    The source hops at its current rate.  After 2026-10-R1, a source with no rate yet (it started
+    locked to one channel) hops at its `channel_hoprate=` option, or the global rate.
+
+    After 2026-10-R1, a source's `kismet.datasource.channel_control` field is 0 when its capture
+    tool can't change channels; an rtl433 source refuses channel changes then (an older remote
+    `kismet_cap_sdr_rtl433`).
 
 - 
   name: "Close a source"
