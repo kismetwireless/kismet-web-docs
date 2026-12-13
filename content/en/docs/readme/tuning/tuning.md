@@ -208,6 +208,13 @@ Access points left out of directed beacon detection, such as hardware which send
 {{</configopt>}}
 
 
+{{<configopt dot11.ids.unprot_data false true>}}
+Off by default; added `after 2026-10-R1`.  Check unencrypted data frames from a station into a network whose beacons advertise RSN (WPA2 or WPA3), and raise the [UNPROTDATARSN](/docs/readme/alerts/alerts/#unprotdatarsn) alert for them.  MediaTek's `mt_wifi` access point driver delivers such frames before the handshake (SAEnguine, CVE-2025-20674).  EAPOL, RSN pre-authentication and TDLS setup frames don't count.
+
+It is off because some captures report frames the hardware already decrypted with the Protected bit cleared, and a capture interface that is also associated to the network sees its own traffic that way; either can raise the alert for every frame.  Stations that send plaintext frames around a disconnect, and a hidden open network sharing a BSSID with a network that beacons RSN, raise it too.
+{{</configopt>}}
+
+
 {{<configopt dot11_fingerprint_devices true false>}}
 Kismet does advanced fingerprinting of 802.11 devices. 
 

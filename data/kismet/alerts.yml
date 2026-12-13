@@ -7,6 +7,10 @@
 
     This can occur when an access point is reconfigured, or if a managed access point is rebooted with different settings, but can also occur when there is a spoofing attack such as evil twin which did not fully copy the attributes.
 
+    After 2026-10-R1, the alert ends with the encryption options that were added or removed, such as `(removed WPA1 pairwise-TKIP)` or `(added SAE; removed PSK)`.  Two different sets can print the same before and after (WPA+WPA2 to WPA2 only, for example), and the list shows what actually changed.
+
+    After 2026-10-R1, beacons and probe responses captured shorter than they were sent no longer raise it; see [truncated frames](#truncated-frames).
+
 -
   name: "AIRJACKSSID"
   class: "fingerprint"
@@ -167,11 +171,36 @@
     Capture loss can also raise the retry percentage:  a busy channel or a weak capture radio can miss original frames and hear their retries.
 
 -
+  name: "CLIENTREMOVAL"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent its access point an authentication frame naming an authentication algorithm the network doesn't support.  MediaTek's proprietary `mt_wifi` access point driver deletes the record of the associated station named in such a frame, even one using management frame protection (WPA3), so one frame forged with a client's address disconnects it.  This is one of the [SAEnguine](#mediatek-mt_wifi-saenguine) attacks.
+
+    Kismet raises it, at medium severity, for:
+
+    * an unassigned algorithm number (10 and up, except 65535, vendor specific), on any network;
+    * shared key (WEP) to a network using RSN without a WEP group cipher;
+    * FT to a network whose beacons list no FT AKM suite and carry no Mobility Domain element;
+    * SAE to a network whose beacons list no SAE AKM suite (the CVE-2021-41788 class);
+    * FILS to a network whose beacons list no FILS AKM suite;
+    * a protected authentication frame to a network using RSN without a WEP group cipher.
+
+    Open system (0), PASN (7), the 802.11bi algorithms 8 and 9, and vendor specific (65535) never raise it.  Networks are judged by their last complete, cleanly parsed beacon, so apart from unassigned algorithms nothing is raised for a network Kismet hasn't seen a beacon from yet.  Networks in WPA3 compatibility mode (RSN Override elements) or with AKM suites Kismet doesn't know aren't judged for FT, SAE or FILS, and FT on an open network with a Mobility Domain element is recognised.
+
+    A client with a stale profile for the network, such as an old WEP shared key profile after the network moved to WPA2 or WPA3, or an FT or SAE profile after the network dropped them, sends these too; it retries, and the alert is rate limited.
+
+    Not detected: an open system authentication (algorithm 0) sent to another network on the same access point, which also removes the client on `mt_wifi`, since telling it apart needs state across networks.
+
+-
   name: "CRYPTODROP"
   class: "trend"
   phy: "dot11"
   docs: |
     A previously known Access Point has started advertising a less effective security suite.  Generally, an AP should not change encryption settings or downgrade security, and this may indicate an attempt to spoof the AP with a cloned, weaker copy.
+
+    After 2026-10-R1, beacons and probe responses captured shorter than they were sent no longer raise it; see [truncated frames](#truncated-frames).
 
 -
   name: "DEAUTHFLOOD / BCASTDISCON"
@@ -319,6 +348,8 @@
 
     Conflicting 802.11d elements can indicate an AP spoofing attack where the cloned AP is not configured for the same regional restrictions.
 
+    After 2026-10-R1, beacons and probe responses captured shorter than they were sent no longer raise it; see [truncated frames](#truncated-frames).
+
 -
   name: "DOT11DIRECTEDBEACON"
   class: "Spoof"
@@ -387,6 +418,19 @@
     Shared sequence counter limits: a tool which randomizes its sequence numbers isn't found; counters are followed per receiver frequency, so a hopping source finds a pool more slowly than one locked to its channel; a pool of more than 64 BSSIDs alerts for each 64; sensor clocks more than 10 seconds apart weaken it, and a sensor on the pool's channel whose clock is off by more than about a minute can keep the pool from being found; and a pcapfile source read faster than real time (`realtime=false`) reorders frames too far for it.
 
 -
+  name: "EAPOLSTAINVALID"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent its access point an EAPOL-Key frame no supplicant sends.  This is one of the [SAEnguine](#mediatek-mt_wifi-saenguine) checks.
+
+    * **Critical:** the frame has Key Ack set.  Only the access point sends Key Ack (messages 1 and 3 of the 4-way handshake); a message 3 sent to the access point crashes MediaTek's proprietary `mt_wifi` driver.
+    * **High:** a reserved key descriptor version or reserved key information bits, an all-zero MIC, or a request without a MIC.
+
+    A 4-address frame which also matches [FOURADDREAPOL](#fouraddreapol) raises both.
+
+-
   name: "FORMATSTRING"
   class: "trend"
   phy: "dot11"
@@ -401,6 +445,19 @@
   added: "2023-12-git"
   docs: |
     The Flipper Zero device can generate BTLE packets which can cause denial of service conditions or other operational errors on some Bluetooth devices.  The presence of a Flipper Zero device does not necessarily mean such an attack is happening.
+
+-
+  name: "FOURADDREAPOL"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an unprotected 4-address data frame carrying EAPOL, addressed to the receiver itself (address 3 is address 1), whose source address (address 4) isn't the station's own (address 2).  WDS links, 4-address clients and mesh normally send their own EAPOL with their own address as the source.  The [SAEnguine](#mediatek-mt_wifi-saenguine) research sends this frame with another client's address as the source, which MediaTek's proprietary `mt_wifi` access point driver takes to mean that client now sits behind the sender, and removes it.
+
+    * **High:** the source address is a client Kismet has seen associated with the receiver.
+    * **Low:** any other source address.  A Wi-Fi 7 multi-link (MLO) station naming its MLD address, or a wired 802.1X supplicant behind a 4-address bridge, sends this frame legitimately.
+
+    Not detected: the protected (CCMP) form of the same frame, which can't be told apart from normal traffic.
 
 -
   name: "KARMAOUI"
@@ -427,6 +484,8 @@
     The 802.11 specification allows for a maximum of 32 bytes for the SSID.  Over-sized SSIDs are indicative of packet corruption, a significantly malfunctioning device, or of an attack attempting a buffer overflow on the access point or client drivers.
 
     Modern drivers should be immune to SSID length overflow attacks, but historically it has been used to trigger bugs, crashes, and possible code execution.
+
+    After 2026-10-R1, it also covers the SSID in radio measurement neighbor report requests, which the [SAEnguine](#mediatek-mt_wifi-saenguine) research uses against MediaTek's `mt_wifi` access point driver.
 
 -
   name: "MBSSIDCORRUPT"
@@ -498,6 +557,45 @@
     These drivers are now extremely old and were only found on Windows XP systems, but this alert is left for historical purposes.
 
 -
+  name: "MTWIFIACTIONLEN"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an unprotected action frame shaped to reach the memory-safety bugs in MediaTek's proprietary `mt_wifi` access point driver published by the [SAEnguine](#mediatek-mt_wifi-saenguine) research:
+
+    * oversized Fast BSS Transition (FT) frames;
+    * short WNM notifications and BSS transition queries;
+    * GAS queries whose length runs past the frame;
+    * neighbor report requests with an SSID over 32 bytes, sent under category 0x85;
+    * WNM notifications with an all-zero BSSID;
+    * VHT group ID frames sent the wrong way or with the wrong length.
+
+    When the category has bit 7 (the error bit) set, the alert says so: that also takes the frame past management frame protection on `mt_wifi` (see [UNPROTROBUSTACTION](#unprotrobustaction)).  High severity.
+
+-
+  name: "MTWIFIFRAG"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent data fragments shaped to reach the reassembly bugs in MediaTek's proprietary `mt_wifi` access point driver published by the [SAEnguine](#mediatek-mt_wifi-saenguine) research: a first fragment over 7800 bytes, or a protected fragment shorter than its encryption header.  High severity.
+
+-
+  name: "MTWIFIIELEN"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent association or authentication elements shaped to reach the memory-safety bugs in MediaTek's proprietary `mt_wifi` access point driver published by the [SAEnguine](#mediatek-mt_wifi-saenguine) research:
+
+    * an RSN element whose cipher, AKM or PMKID count runs past the element;
+    * a (re)association request with more than one RSN element, which is never legitimate; a harmless first RSN element can otherwise hide the one the driver acts on from the other checks;
+    * an OWE Diffie-Hellman element whose key doesn't match its group.
+
+    High severity.
+
+-
   name: "NETSTUMBLER"
   class: "fingerprint"
   phy: "dot11"
@@ -518,6 +616,8 @@
     Client MFP support is advertised in request packets as a client joins a network.  When enabled, this alert will warn of clients which do not advertise support for MFP networks, which leaves them open to these attacks.
 
     Despite MFP being adopted as part of WPA3 and WiFi 6e, widespread use is still uncommon; until then this alert may generate more noise than signal.
+
+    After 2026-10-R1, the alert is raised again, from the client's association and reassociation requests, and only when the network the client joins supports MFP itself.
 
 -
   name: "NONCEDEGRADE"
@@ -570,6 +670,16 @@
     This alert is informational only, and relies on the reported signal levels from the capture layer.
 
 -
+  name: "OWEASSOCCRASH"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an association or reassociation request selecting OWE (Opportunistic Wireless Encryption, "Enhanced Open") without the OWE Diffie-Hellman parameter element OWE requires, or listing OWE among several AKM suites.  Such requests make MediaTek's proprietary `mt_wifi` access point driver dereference a NULL key and crash, as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Critical severity.
+
+    A request missing the Diffie-Hellman element is only judged when the whole frame was captured.  A request listing OWE among several AKM suites with a WPS element also raises [WPSASSOCBYPASS](#wpsassocbypass): they are two separate flaws.
+
+-
   name: "PROBECHAN"
   class: "trend"
   phy: "dot11"
@@ -599,6 +709,16 @@
     This alert detects packets with what appear to be over-sized IE 127 elements, however as the use of this tag evolves the size of the data continues to grow, false positives become more common.
 
     This alert is disabled by default.
+
+-
+  name: "RADARREPORT"
+  class: "denial"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent its access point an unprotected spectrum management measurement report (category 0, action 1) carrying a basic report with the Radar bit set.  A forged report can make an access point on a DFS channel leave it and stay off it for 30 minutes, as the [SAEnguine](#mediatek-mt_wifi-saenguine) research describes for MediaTek's proprietary `mt_wifi` access point driver.
+
+    Low severity: 802.11h stations that detect radar may send this legitimately, though few client devices do, and DFS repeaters on a network without management frame protection send their reports unprotected.  A report sent with the category's error bit set (0x80) raises [UNPROTROBUSTACTION](#unprotrobustaction) instead.
 
 -
   name: "RADIATIONDOSE"
@@ -652,6 +772,23 @@
     A vulnerability in the Linux RTLWIFI driver could lead to code execution or a denial of service, as described in CVE-2019-17666 and [the LKML mailing list](https://lkml.org/lkml/2019/10/16/1226).  This attack involves malformed Wi-Fi Direct P2P Notification of Absence frames.
 
 -
+  name: "SAEASSOCNOMFP"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an association or reassociation request selecting SAE (WPA3-Personal) without management frame protection capability.  MediaTek's proprietary `mt_wifi` access point driver refuses such a request but keeps SAE on the station's record, the first step of the zero-PMK attack published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Medium severity, for:
+
+    * **one AKM suite**, SAE or FT over SAE, sent to a network whose last cleanly parsed beacon allows only SAE and OWE or requires management frame protection, where WPA3 requires SAE clients to use it;
+    * **several AKM suites**, one of them SAE, sent to any network: a station selects exactly one, so the request isn't compliant.
+
+    The RSN capabilities must be present in the request; a shortened RSN element doesn't say whether the station supports management frame protection, and isn't judged.  A request which raises [OWEASSOCCRASH](#oweassoccrash) doesn't raise this too.
+
+    SAE clients without management frame protection exist (a supplicant with it turned off, or a driver without BIP), and joining a network that requires it they send this too; they are refused and retry, and the alert is rate limited.  A network in WPA2/WPA3 transition mode accepts them, so the one-AKM case isn't judged there.
+
+    Not detected: other refusals that may leave SAE on the station's record on `mt_wifi`, such as a cipher mismatch, if the attacker uses one of them instead.
+
+-
   name: "THREADJOINABLE"
   class: "Other"
   phy: "IEEE802.15.4"
@@ -670,6 +807,39 @@
     A Bluetooth location tracker (AirTag, SmartTag, Google Find My Device network tag, or another tracker sending the DULT advertisement) which advertises that it is away from its owner has been seen continuously for at least 30 minutes, with no gap over 20 minutes, at three or more places at least 100 meters apart.  An unknown tracker moving with you may be used to follow you; check for it with the tracker's sound feature or a tracker detection app.
 
     This alert needs a GPS with a fix, and works with BTLE sniffers and the Linux HCI Bluetooth source.  It is raised once per tracker, and again only after the tracker stops advertising that it is separated, or is not seen for over 20 minutes, and then meets the conditions again.  Trackers which do not advertise whether they are separated (Tile, Chipolo, Pebblebee) can not raise this alert.  See [Bluetooth trackers](/docs/readme/datasources/bluetooth-trackers/).
+
+-
+  name: "UNPROTDATARSN"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent its access point an unencrypted data frame, other than EAPOL, RSN pre-authentication or TDLS setup, on a network whose last cleanly parsed beacon advertised RSN (WPA2 or WPA3).  MediaTek's proprietary `mt_wifi` access point driver delivers such frames before the 4-way handshake completes (CVE-2025-20674), as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Medium severity.
+
+    **Off by default.**  It is only checked with `dot11.ids.unprot_data=true` (in `kismet_80211.conf`, or `kismet_site.conf`):
+
+    ```
+    dot11.ids.unprot_data=true
+    ```
+
+    Some captures report frames the hardware already decrypted with the Protected bit cleared, and a capture interface that is also associated to the network sees its own traffic that way; either can raise it for every frame.  Legitimate sources also include:
+
+    * stations that send plaintext frames around a disconnect ([Framing Frames](https://www.usenix.org/conference/usenixsecurity23/presentation/schepers), USENIX Security 2023);
+    * a hidden open network sharing a BSSID with a network that beacons RSN.
+
+-
+  name: "UNPROTROBUSTACTION"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent its access point an unprotected action frame whose category is a robust (management frame protection) category with the error bit (bit 7) set, carrying a request or report a station sends.  MediaTek's proprietary `mt_wifi` access point driver handles action frames by the low 7 bits of the category and skips management frame protection for these, as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Medium severity; likely an attempt to bypass management frame protection, not proven.
+
+    Stations set the error bit on frames they return unrecognized, and a returned frame copies the access point's action.  The actions this alert looks for are requests and reports a station originates (such as neighbor report requests, measurement reports, ADDTS and FT requests, SA Query, GAS requests, and BSS transition queries and responses); an access point sends none of them to a station, or only in answer to the station's own request, which the station handles, so such a frame isn't a return.  The 0x88 (SA Query) form is dropped by the `mt_wifi` SA Query handler, but is still a probe for the bypass and is reported.
+
+    A frame which also matches [MTWIFIACTIONLEN](#mtwifiactionlen) raises that alert instead, and raises this one only when MTWIFIACTIONLEN is disabled or rate limited.
+
+    Not detected: error-bit frames carrying actions an access point starts (block ack, radio measurement requests and the like), which legitimate stations return; they raise nothing, so an attack built on one of those isn't reported.
 
 -
   name: "VDOO202027301"
@@ -691,6 +861,26 @@
   phy: "dot11"
   docs: |
     The Wi-Fi standard specifies 24 bytes for WMM IE tags.  Over-sized WMM fields may be an attempt to exploit bugs in Broadcom chipsets, such as the [Broadpwn](https://blog.exodusintel.com/2017/07/26/broadpwn/) attack.
+
+-
+  name: "WPSASSOCBYPASS"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an association or reassociation request with a WPS element no WPS enrollee sends, or to a network that expects no WPS enrollment.  MediaTek's proprietary `mt_wifi` access point driver skips its RSN checks for any request with a WPS element and admits the station without the network's security, as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  The alert names the reason, and is checked in this order, one alert per frame:
+
+    1. **Malformed WPS element (high):** the WPS element has no Version or Request Type attribute, or has an all-zero UUID-E.  Real enrollees always send both attributes first.  Judged on the request alone, whatever the network advertises, and only when the whole request was captured.
+    2. **WPS with a WPA3 RSN element (high):** the request also carries an RSN element naming SAE or OWE, or requiring management frame protection; WPS goes with neither.  Judged on the request alone.  **Medium** for a WPA2/WPA3 transition-mode join (an RSN element naming SAE, without OWE or required management frame protection) to a network whose beacons carry PSK, SAE and WPS, since some transition-mode clients add a WPS element.
+    3. **WPS alone to a WPA3-only network (high):** no RSN element, sent to a network that allows only SAE or OWE, or requires management frame protection.  **Medium** when that network's beacons carry WPS anyway, since a misconfigured access point can get a real enrollee.
+    4. **WPS with any other RSN element (medium):** such as a WPA2-PSK RSN element; no enrollee sends this, but some clients may add a WPS element next to their RSN element.  **High** when the network allows only SAE or OWE, or requires management frame protection.
+    5. **WPS alone to a WPA2 network without WPS (medium):** no RSN element, sent to an RSN network whose last cleanly parsed beacon carried no WPS element.  Only judged when the whole request was captured.
+
+    The last three need a complete, cleanly parsed beacon from the network; probe responses can't change what Kismet knows about the network once it has seen a beacon.  A request with a Wi-Fi Direct (P2P) element to a network whose beacons carry P2P is exempt from all but the first, since Wi-Fi Direct group owners provision clients with WPS and then accept them with SAE.  A network which hides its SSID is still reported, with a note that the research reports hidden networks aren't affected.
+
+    Not detected: a WPS element with valid attributes and no RSN element, sent to a WPA2 network whose beacons advertise WPS.  That is what a real WPS enrollee sends.
+
+    Possible false positives: software that builds broken WPS elements (none known), clients that add WPS next to their RSN element (unconfirmed, medium against WPA2), a WPS 1.0 enrollee that tries WPS on a network whose beacons don't advertise it (medium), and a network reconfigured between its last beacon Kismet saw and the request.
 
 -
   name: "WPSBRUTE"

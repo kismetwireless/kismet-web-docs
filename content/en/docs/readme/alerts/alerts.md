@@ -149,6 +149,50 @@ After 2026-10-R1, the packets around an alert can be downloaded as a pcapng from
 
 It needs the kismetdb log with packet logging and the packet time index on (the defaults), and only alerts still in the alert backlog (`alerts.backlog`, formerly `alertbacklog`) can be found.
 
+## Truncated frames
+
+Some captures keep only the start of each frame: a capture snap length, or a sensor or pcap file that trims frames.  A beacon cut on an element boundary still parses cleanly, but the elements past the cut are unknown, not missing.
+
+After 2026-10-R1, beacons and probe responses captured shorter than they were sent no longer raise [CRYPTODROP](#cryptodrop), [ADVCRYPTCHANGE](#advcryptchange) or [DOT11D](#dot11d), and no longer reset a network's encryption, management frame protection, WPS, country or rate to what the shortened frame shows; elements which were captured still update the network.  A frame short only by its FCS, and a frame over 4096 bytes, count as complete.
+
+Kismet can only tell a frame was cut when the capture reports its original length.  Pcap files and most sources do; a source which trims frames without reporting it makes them look complete.  The same applies to the alerts below which judge a missing element and need the whole frame, such as [OWEASSOCCRASH](#oweassoccrash) and [WPSASSOCBYPASS](#wpsassocbypass).
+
+## MediaTek mt_wifi (SAEnguine)
+
+After 2026-10-R1, Kismet raises alerts for the attacks on MediaTek's proprietary `mt_wifi` access point driver published in the [SAEnguine](https://subjective.work/blog/saenguine/en.html) research.  `mt_wifi` is used in many routers and access points built on MediaTek chips; the research shows requests which crash it, take a station past its WPA2 and WPA3 security, and remove clients, even ones using management frame protection.
+
+| Alert | What it reports |
+|---|---|
+| [CLIENTREMOVAL](#clientremoval) | an authentication frame naming an algorithm the network doesn't support, which removes the named client |
+| [EAPOLSTAINVALID](#eapolstainvalid) | an EAPOL-Key frame from a station no supplicant sends, such as the message 3 which crashes the access point |
+| [FOURADDREAPOL](#fouraddreapol) | an unprotected 4-address EAPOL frame naming another client, which removes it |
+| [MTWIFIACTIONLEN](#mtwifiactionlen), [MTWIFIFRAG](#mtwififrag), [MTWIFIIELEN](#mtwifiielen) | action frames, fragments and elements shaped for the memory-safety bugs |
+| [OWEASSOCCRASH](#oweassoccrash) | an OWE association request which crashes the access point |
+| [RADARREPORT](#radarreport) | an unprotected radar report, which can push a DFS access point off its channel |
+| [SAEASSOCNOMFP](#saeassocnomfp) | an SAE association request without management frame protection, the first step of the zero-PMK attack |
+| [UNPROTDATARSN](#unprotdatarsn) | unencrypted data into a WPA2/WPA3 network, delivered before the handshake (CVE-2025-20674); off by default |
+| [UNPROTROBUSTACTION](#unprotrobustaction) | an unprotected error-bit action frame, which bypasses management frame protection |
+| [WPSASSOCBYPASS](#wpsassocbypass) | an association request with a WPS element, which skips the network's security |
+
+[LONGSSID](#longssid) also covers the long SSIDs in neighbor report requests.
+
+Each alert is decided from a single frame, together with what the network advertises in its last complete, cleanly parsed beacon.  A channel-hopping source misses frames, so it may miss an attack, but a missed frame never raises an alert.  Each alert says the frame is likely an attack, not proven, and whether the capture validated the frame's FCS.
+
+Some attacks and forms can't be told from a single frame, and aren't reported:
+
+* A WPS element with valid attributes and no RSN element, sent to a WPA2 network whose beacons advertise WPS: that is what a real WPS enrollee sends.
+* An open system authentication sent to another network on the same access point, which also removes the client.
+* The zero-PMK handshake itself; only its first step, [SAEASSOCNOMFP](#saeassocnomfp), is reported.
+* The stale SAE attack, which pairs an authentication with a later association; channel-hopping sources can't judge such a pair reliably.
+* The protected (CCMP) form of the 4-address EAPOL frame.
+* Crashes and reboots of the access point.
+* Error-bit action frames carrying actions an access point starts, which legitimate stations return (see [UNPROTROBUSTACTION](#unprotrobustaction)).
+* Refusals other than a missing management frame protection capability, if they also leave SAE on the station's record (see [SAEASSOCNOMFP](#saeassocnomfp)).
+* Action frames with an HT Control field (CVE-2025-20711): the research gives no field to check.
+* A different address 3: every check of a frame from a station to its access point needs the frame addressed to the access point in both address 1 and address 3.  If `mt_wifi` finds the network by address 1 alone, a frame with another address 3 evades them all.
+
+Forged beacons can also quiet some alerts.  One forged, complete beacon from the access point's address replaces what Kismet knows about the network, which can quiet [CLIENTREMOVAL](#clientremoval), the one-AKM case of [SAEASSOCNOMFP](#saeassocnomfp), and the [WPSASSOCBYPASS](#wpsassocbypass) reasons which depend on the network (and, with a Wi-Fi Direct element, the WPA3 RSN reason too).  The downgrade in such a beacon probably raises [CRYPTODROP](#cryptodrop) or [ADVCRYPTCHANGE](#advcryptchange).  Forged probe responses can't do this: once Kismet has seen a beacon, probe responses don't change what it knows about the network's security.
+
 ## Alerts
 
 {{< kismet_alert_list >}}
