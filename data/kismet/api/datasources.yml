@@ -144,10 +144,12 @@
       - [200, "Returned when the channel set command succeeds.  When setting multiple channels, individual channels may not succeed."]
     failure:
       - [-1, "Returned if the channel set command is not successdul, such as an unknown UUID or malformed channel list."]
-  notes: | 
-    This endpoint will block until the source channel configuration is complete.  
+  notes: |
+    This endpoint will block until the source channel configuration is complete.
+
+    After 2026-10-R1, a channel or hop list the capture tool accepts is kept by the server: when the source is re-opened after an error, closed and opened again with `open_source`, or a remote capture reconnects, it comes back on the same channel or hop list instead of the capture tool's default.  The kept setting is dropped, with one message, when the capture tool refuses it twice in a row or stops without answering three times in a row, and when a remote capture reconnects with different hop options in its definition.  It is not kept across a server restart.
   example: |
-    To lock a Wi-Fi source to channel 6 with HT40 enabled: 
+    To lock a Wi-Fi source to channel 6 with HT40 enabled:
 
     ```json 
     {
