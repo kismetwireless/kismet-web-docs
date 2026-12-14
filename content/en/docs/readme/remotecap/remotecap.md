@@ -72,6 +72,10 @@ Remote captures default to websockets mode unless `--tcp` is passed.
 
 By default, a remote capture keeps retrying: when the connection to Kismet is lost or the capture fails, it waits and connects again, starting a new capture process for each connection.  To exit instead, pass `--disable-retry`.
 
+After 2026-10-R1, the wait grows while the capture keeps failing: 5 seconds, then 10, 20, 40, and 60 seconds between tries.  A capture which stays up for a minute starts over at 5 seconds.
+
+On the Kismet server, a remote source which keeps failing with the same error (such as a busy device) logs it about once a minute, with a count of the repeats in between, even though each try is a new connection.  Remote sources also raise the `SOURCEERROR` alert when they fail or disconnect; across all remote sources, at most 10 of these alerts are raised a minute, and the next one counts those held back.
+
 {{<argument disable-retry>}}
 Exit when the connection to Kismet closes or the capture fails, instead of connecting again.
 {{</argument>}}
