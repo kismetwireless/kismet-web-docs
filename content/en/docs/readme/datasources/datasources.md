@@ -346,6 +346,8 @@ Generally, there is no reason to turn this off.
 {{<configopt retry_on_source_error true false>}}
 Kismet will try to re-open a source which is in an error state after five seconds (or longer, with `kismet.sources.retry_max_delay` below).  This helps Kismet re-open sources which are disconnected or have a driver error.
 
+After 2026-10-R1, a source which keeps failing with the same error logs it, and raises the `SOURCEERROR` alert, about once a minute rather than on every try; the next message says how many repeats were held back (`(3 similar suppressed)`).  A different error is logged at once.  This applies to [remote captures](/docs/readme/remotecap/remotecap/) too, across their reconnects.
+
 There is generally no reason to turn this off.
 {{</configopt>}}
 
@@ -353,7 +355,7 @@ There is generally no reason to turn this off.
 {{<configopt kismet.sources.retry_max_delay seconds>}}
 After 2026-10-R1, back off when re-opening a source which keeps failing.  By default (`5`), a source in error is re-opened every 5 seconds for as long as Kismet runs.
 
-Set above 5, a failing source waits 5 seconds after its first error, then twice as long for each failure in a row, up to this many seconds; a successful open starts over at 5.  The most it can be set to is `3600`; a larger value uses `3600`, and Kismet says so.  The error message for each failure says how long until the next try.
+Set above 5, a failing source waits 5 seconds after its first error, then twice as long for each failure in a row, up to this many seconds; a source which then stays open for a minute starts over at 5.  The most it can be set to is `3600`; a larger value uses `3600`, and Kismet says so.  The error message for each failure says how long until the next try.
 
 ```
 kismet.sources.retry_max_delay=60

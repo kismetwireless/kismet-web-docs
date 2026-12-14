@@ -43,6 +43,16 @@ Running as root, it needs both the `CAP_SETUID` and `CAP_SETGID` capabilities to
 
 Since the privileges are gone after the first open, each capture tool opens one device; when the source is reopened, Kismet starts a new capture tool, and a remote capture starts a new one when it reconnects.
 
+### When the RTL-SDR can't be opened
+
+After 2026-10-R1, a failed open says why:
+
+* **In use:** another program holds the dongle (`rtl_433`, `rtl_tcp`, `dump1090`, another Kismet source), or the `dvb_usb_rtl28xxu` kernel driver does.  Stop the other program, or blacklist the kernel driver.
+* **No permission:** the user running the capture tool can't open the USB device; install the rtl-sdr udev rules or add the user to the group they name (see above).
+* **Removed:** the dongle was unplugged.
+
+While the dongle stays busy, Kismet keeps retrying, but the error is logged about once a minute instead of on every try, with a count of the repeats in between (`(3 similar suppressed)`).  The source opens on the next try after the other program lets go.
+
 ## Supported hardware
 
 Kismet requires a RTL-SDR USB device.  
@@ -117,7 +127,7 @@ source=rtl433-0:name=sensors,channels="433.92MHz,915MHz"
 * A source with two or more frequencies hops; one with a single frequency (or only `channel=`) stays on it, as before.  `channel_hop=false` keeps a list without hopping.
 * By default the source stays 60 seconds on each frequency.  `channel_hoprate` changes this, down to 10 seconds per frequency at the fastest (`channel_hoprate=6/min`); faster rates are slowed to that.
 * Each sensor record keeps the frequency it was heard on.
-* A frequency the dongle can't tune is skipped for 10 minutes.
+* A frequency the dongle can't tune is skipped for 10 minutes.  A frequency the tuner can't receive (above 1766MHz on an R820T or R828D) is dropped from the hop list; the source opens on the others, and says once which it couldn't use.
 
 A hopping dongle hears one frequency at a time: a sensor that sends every 30 to 60 seconds is only heard while its frequency is tuned, and one that sends less often than the hop cycle can be missed for several cycles.  Each hop is also blind for up to about a second.  To watch two bands all the time, use two dongles, each with a fixed `channel=`.
 
@@ -165,6 +175,10 @@ source=rtl433-0:channel=915000000
 ```
 
 After 2026-10-R1, the frequency is used exactly as given, between 1MHz and 2200MHz.  The unit can be in any case (`MHz`, `mhz`, `KHz`, `Hz`), and spaces are allowed around the value and before the unit (`433.92 MHz`).  Anything else, such as a negative or unknown unit, fails the open.  `frequency=` is accepted as another name for `channel=`.  With `channels=` as well, `channel=` is the frequency the source starts on.
+
+The tuner limits what can actually be received.  On the common R820T and R828D tuners, frequencies above 1766MHz are refused: `librtlsdr` can report success there with the tuner unlocked, receiving nothing, so the open fails and says the tuner's range instead.  A frequency outside another tuner's usual range is tuned, with a warning.
+
+Frequencies are compared by value, so `433.92MHz`, `433920kHz` and `433.920000MHz` are the same channel and are listed once.
 {{</configopt>}}
 
 {{<configopt channels "freq1,freq2,...,freqN">}}
