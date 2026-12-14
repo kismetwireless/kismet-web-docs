@@ -283,6 +283,8 @@ Kismet will attempt to re-open any datasource which has gone into error state.
 
 After 2026-10-R1, a list, probe, or open which waits for the first reply of a capture tool fails after 15 seconds instead of hanging, and is retried like any other error.  A source which fails before it reports its UUID is listed under a provisional UUID until it does, so failed sources no longer collide in the list.
 
+After 2026-10-R1, an error a capture tool reports is logged, at most a few times a minute for each source, instead of being dropped.  If the capture tool then closes within 10 seconds, its message comes first in the source's error, followed by how the connection ended: for instance `failed to open device (IPC connection closed)` instead of only `IPC connection closed`.  A reported error doesn't close the source by itself; some capture tools report errors they recover from, such as a channel they couldn't tune, and those can show up in the reason when the tool exits soon after.
+
 
 ### Default options
 
