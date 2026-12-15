@@ -49,7 +49,7 @@ A value which contains commas, such as a list of channels, must be quoted, or ev
 source=wlan0:name=Wifi0,channels="1,6,11"
 ```
 
-After 2026-10-R1, Kismet warns when a definition loses values to an unquoted comma, and names what was dropped.
+After 2026-10-R1, Kismet warns when a definition loses values to an unquoted comma, and names what was dropped.  It also warns about an option name with spaces around it (`name = Wifi0`): that option is not set until the spaces are removed.  Secret values stay hidden in these warnings and in the definition Kismet shows, including a `user:pass@host` cut by an unquoted comma.  GPS definitions get the same warnings.
 
 After 2026-10-R1, a source can also be written one option per line, as a [group](/docs/readme/configuring/configfiles/#grouped-definitions) named by a label, under the new name of the option, `kismet.source`.  A label on its own line is the interface:
 
@@ -291,6 +291,8 @@ You will then need to use an additional tool to populate the GPS, using the [met
 
 Multiple datasources can use the same meta GPS, or have independent meta GPS devices (or use the system-wide GPS if no metagps is specified).
 
+After 2026-10-R1, a meta GPS is always data-only: it stamps packets from the sources that name it, and never becomes Kismet's own location or stamps other sources, even with `dataonly=false`.
+
 ## Datasource errors 
 
 Kismet will attempt to re-open any datasource which has gone into error state.
@@ -298,6 +300,10 @@ Kismet will attempt to re-open any datasource which has gone into error state.
 After 2026-10-R1, a list, probe, or open which waits for the first reply of a capture tool fails after 15 seconds instead of hanging, and is retried like any other error.  A source which fails before it reports its UUID is listed under a provisional UUID until it does, so failed sources no longer collide in the list.
 
 After 2026-10-R1, an error a capture tool reports is logged, at most a few times a minute for each source, instead of being dropped.  If the capture tool then closes within 10 seconds, its message comes first in the source's error, followed by how the connection ended: for instance `failed to open device (IPC connection closed)` instead of only `IPC connection closed`.  A reported error doesn't close the source by itself; some capture tools report errors they recover from, such as a channel they couldn't tune, and those can show up in the reason when the tool exits soon after.
+
+After 2026-10-R1, a local capture tool which reports an error and exits at once is no longer reported as a bare exit: Kismet reads the error first.  A tool which exits without giving a reason shows how it ended, such as `Process exited with status 1` or `Process killed by signal 11 (Segmentation fault)`.
+
+After 2026-10-R1, when a remote capture takes over a source, late errors from its previous connection no longer fail or close the source.
 
 
 ### Default options
