@@ -43,6 +43,14 @@ If there are no options, only the capture name is needed:
 source=wlan0 
 ```
 
+A value which contains commas, such as a list of channels, must be quoted, or everything after the first comma is lost:
+
+```
+source=wlan0:name=Wifi0,channels="1,6,11"
+```
+
+After 2026-10-R1, Kismet warns when a definition loses values to an unquoted comma, and names what was dropped.
+
 After 2026-10-R1, a source can also be written one option per line, as a [group](/docs/readme/configuring/configfiles/#grouped-definitions) named by a label, under the new name of the option, `kismet.source`.  A label on its own line is the interface:
 
 ```
@@ -70,6 +78,12 @@ Multiple `-c` options can be passed for multiple datasources:
 
 ```bash
 kismet -c wlan0:name=Wifi0 -c wlan1:name=Wifi1
+```
+
+The shell removes double quotes, so put single quotes around a definition with a quoted list:
+
+```bash
+kismet -c 'wlan0:name=Wifi0,channels="1,6,11"'
 ```
 
 ### Configuring datasources in kismet_site.conf
