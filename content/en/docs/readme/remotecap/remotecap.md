@@ -74,6 +74,10 @@ By default, a remote capture keeps retrying: when the connection to Kismet is lo
 
 After 2026-10-R1, the wait grows while the capture keeps failing: 5 seconds, then 10, 20, 40, and 60 seconds between tries.  A capture which stays up for a minute starts over at 5 seconds.
 
+After 2026-10-R1, a remote capture which reconnects opens with exactly the options in its `--source` definition; options from earlier connections are not kept.  Options added by the server's configuration, and settings changed through the API, still apply.
+
+A capture tool which never answers Kismet's request to open the source is dropped with an error after 60 seconds, and the remote capture reconnects.
+
 Kismet pings a running remote capture every 5 seconds.  A remote capture which hears nothing from Kismet for 15 seconds treats the connection as lost and reconnects; after 2026-10-R1 this applies to websocket connections as well as TCP.
 
 On the Kismet server, a remote source which keeps failing with the same error (such as a busy device) logs it about once a minute, with a count of the repeats in between, even though each try is a new connection.  Remote sources also raise the `SOURCEERROR` alert when they fail or disconnect; across all remote sources, at most 10 of these alerts are raised a minute, and the next one counts those held back.
