@@ -230,7 +230,7 @@ After 2026-10-R1, cell observations and security events from a replay carry the 
 {{</configopt>}}
 
 {{<configopt stats_interval seconds>}}
-Seconds between status reports; default 30, `0` turns them off.
+Seconds between status reports; default 30, `0` turns them off.  After 2026-10-R1, a value that isn't a whole number from 0 to 86400 fails the open with an error.
 {{</configopt>}}
 
 {{<configopt clock_anchor_sec seconds>}}
