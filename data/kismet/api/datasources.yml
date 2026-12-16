@@ -51,6 +51,11 @@
     (options in name order), and with the values of password-like options and the userinfo of
     URIs (`ws://user:pass@host`) shown as `<redacted>`.
 
+    After 2026-10-R1, `kismet.datasource.definition_overrides` lists the names (never the values)
+    of the definition options set through
+    [`update_definition`](#update-a-cell-source-definition) and not cleared since, in name order.
+    It is empty for sources with no overrides.
+
     After 2026-10-R1, `kismet.datasource.name`, `kismet.datasource.interface` and
     `kismet.datasource.capture_interface` are shown printable: control characters, hidden
     characters and invalid UTF-8 are escaped as `\uXXXX` or `\xNN`, so they can't break a JSON
@@ -235,6 +240,56 @@
     Re-open a closed source.  
 
     Re-opening a source uses the existing source definition.
+
+-
+  name: "Update a cell source definition"
+  uri: "/datasource/by-uuid/{UUID}/update_definition"
+  types: ["cmd"]
+  methods: ["POST"]
+  roles: ["admin"]
+  uriparameters:
+    -
+      name: "UUID"
+      type: "string"
+      required: true
+      description: Source UUID
+  jsonparameters:
+    -
+      name: "options"
+      type: "object"
+      required: false
+      description: |
+        Definition options to set, as `{"name": "value"}` string pairs.  Values are 1 to 64
+        letters, digits, `-`, `_` or `.`.
+    -
+      name: "clear"
+      type: "array"
+      required: false
+      description: |
+        Names of options set by an earlier `update_definition` to drop.  An empty list drops
+        them all.  Clearing an option with no override does nothing.
+  docs: |
+    Change the settings a [cellat](/docs/readme/datasources/cell-at/) or
+    [celldiag](/docs/readme/datasources/cell-diag/) source applies when it opens.  Other source
+    types are refused.
+
+    The source must be closed: close it with `close_source`, update the definition, then open it
+    again with `open_source`.  A request for a source which is running or opening is refused.
+
+    A cellat source takes `enabled`, `strategy`, `debug`, `bandlock` and `clock_anchor_sec`; a
+    celldiag source takes `enabled`, `mask`, `f3`, `qsh`, `nas`, `rawpackets` and
+    `clock_anchor_sec`.  Any other option name is refused, and nothing is changed when any part of
+    the request is refused.  A request needs `options`, `clear`, or both.
+
+    Options set here override the source's configured definition, and are kept across re-opens,
+    including retries after an error, until cleared.  After 2026-10-R1, `clear` drops overrides, so the
+    source goes back to its configured value (or a remote capture's own) on its next open; a
+    request with both runs `clear` first, then sets `options`, as one change, so
+    `{"clear": [], "options": {...}}` replaces every override.  The change shows at once in
+    the returned `kismet.datasource.definition`, and the names of the options overridden are
+    listed in `kismet.datasource.definition_overrides`.
+  return: |
+    The datasource record, with the updated definition
 
 - 
   name: "Pausing a source"
