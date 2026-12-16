@@ -27,6 +27,8 @@ For about a week in November 2026, development builds put the phy's type in `kis
 
 **Probed interface options.**  In the interface lists from `/datasource/list_interfaces`, `kismet.datasource.probed.options_vec` now holds the flags the capture tool reported for the interface; it was always empty before.  No capture tool included with Kismet reports flags yet.
 
+**Cell source definition overrides.**  [`update_definition`](/docs/api/datasources/#update-a-cell-source-definition) takes a `clear` list to drop overrides (an empty list drops them all), the new `kismet.datasource.definition_overrides` field lists the overridden option names, and an update shows in `kismet.datasource.definition` at once instead of on the next open.
+
 **Removed `kismet.common.signal.min_signal_rrd`.**  Devices no longer keep the weakest signal per second, minute, and hour.  `kismet.common.signal.max_signal_rrd` (the strongest) is still kept.
 
 **Device rules.**  [Device rules](/docs/readme/configuring/device_rules/) tag, color, sort, and collect devices into views, and raise alerts.  Devices that match a rule carry `kismet.device.base.rules`, with the names of the matching rules, their tags, and color.  Rules can be read and set with the [device rules API](/docs/api/device_rules/), rules with a `view` make a `rule-<name>` device view, and the [device view](/docs/api/device_views/) endpoint takes a `rule_sort` option.
