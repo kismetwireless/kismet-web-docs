@@ -21,6 +21,8 @@ This tool is available as part of Kismet when built from source, or in the kisme
 kismetdb_to_kml --in some-kismet-file.kismet --out some-file.kml
 ```
 
+After 2026-10-R1, both tools read the log in one pass, so large logs export in a fraction of a second instead of minutes, with the same output.  A log that can't be read makes them exit with status 1, and an existing output file is kept.
+
 ## KML
 
 KML is an XML-based markup language for use with Google Earth, or other utilities designed to process the Google Earth formats. 

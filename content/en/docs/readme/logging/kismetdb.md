@@ -95,6 +95,12 @@ kis_log_snapshot_timeout=86400
 
 Data in each of the categories is *removed from the kismetdb log file* after the timeout.  Devices which have been idle for more than the `kis_log_device_timeout` are removed.
 
+After 2026-10-R1, `kis_log_packet_timeout` also removes non-packet data records (such as decoded sensor data) older than the timeout.  Each new log then gets an index on data record time, which makes the purge about 5x faster and lets Kismet replay the records without sorting them first; it costs about a quarter of the data record logging speed and about 5% in file size.  To turn the index off while keeping the timeout, or on without a timeout:
+
+```
+logging.kismetdb.data_time_index=false
+```
+
 A kismetdb log may be marked as *ephemeral* by setting:
 
 ```
@@ -193,6 +199,14 @@ kis_log_packet_time_index=true
 ```
 
 The packets table of each new kismetdb log gets an index on packet time, which alert downloads need and which speeds up `kis_log_packet_timeout`.  It costs some packet logging speed and file size: at full logging load, about 1.6% fewer packets a second (within run-to-run noise) and about 2% larger files.  With it off, alert downloads are refused instead of scanning the whole table, and `kis_log_packet_timeout` deletes scan the table as they did before.
+
+After 2026-10-R1, packet downloads filtered by an exact source MAC (`address_source`) can use an index on the source address of each new log:
+
+```
+logging.kismetdb.packet_source_index=true
+```
+
+It is off by default.  On a 2 million packet log it brings an exact source MAC download from about 220 ms to about 1 ms, but it roughly halves how many packets a second can be logged and makes the file about 7% larger, so leave it off on capture-heavy systems.  Wildcard source filters still scan the table, and a download with a time range keeps using the packet time index.
 
 ## Filtering
 
