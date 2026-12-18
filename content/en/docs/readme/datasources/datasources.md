@@ -295,6 +295,8 @@ After 2026-10-R1, a meta GPS is always data-only: it stamps packets from the sou
 
 After 2026-10-R1, a `metagps=` name which creates a new meta GPS may only use letters, digits, `-`, `_` and `.`, and be at most 64 characters long.  A name of a GPS which already exists can be used as it is.  A local, remote, or MQTT source naming a new meta GPS any other way is refused, and its error says why: `metagps= is not a usable GPS name (letters, digits, '-', '_' and '.', at most 64)`.
 
+After 2026-10-R1, a meta GPS which can't be created (for example because another GPS already uses its UUID) refuses the source, and its error gives the reason, instead of running the source without a GPS.
+
 ## Datasource errors 
 
 Kismet will attempt to re-open any datasource which has gone into error state.
@@ -308,6 +310,8 @@ After 2026-10-R1, a local capture tool which reports an error and exits at once 
 After 2026-10-R1, when a remote capture takes over a source, late errors from its previous connection no longer fail or close the source, and a late open answer from the previous connection is ignored.
 
 After 2026-10-R1, Kismet notices a local capture tool exiting as soon as it happens.  A capture tool whose source is closed gets 2 seconds to release its device and exit: Kismet closes its connection, sends `SIGTERM` after 1.5 seconds, and `SIGKILL` at 2 seconds if it is still running.  When Kismet exits it waits for its capture tools the same way, so none are left running; list and probe requests still in progress at exit are cancelled at once.
+
+After 2026-10-R1, a local source which is closed and re-opened at once waits for its previous capture tool to exit, up to about 2.5 seconds, before starting the new one, so the open no longer fails because the device is still busy.  If a remote capture takes over the source meanwhile, the waiting open is answered at once.
 
 
 ### Default options
