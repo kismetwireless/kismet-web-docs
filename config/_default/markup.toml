@@ -3,6 +3,8 @@ defaultMarkdownHandler = "goldmark"
 [goldmark]
   [goldmark.extensions]
     linkify = false
+    # Keep -- and quotes as typed: no en dashes or curly quotes from text.
+    typographer = false
   [goldmark.parser]
     autoHeadingID = true
     autoHeadingIDType = "github"

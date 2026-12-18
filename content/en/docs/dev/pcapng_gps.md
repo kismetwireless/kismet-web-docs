@@ -201,7 +201,7 @@ double fixed6_4_to_float(uint32_t fixed) {
     if (fixed > 3600000000)
         throw std::runtime_error("invalid value");
 
-    int32_t remapped = fixed – (180000 * 10000);
+    int32_t remapped = fixed - (180000 * 10000);
     return (double) ((double) remapped / 10000);
 }
 ```

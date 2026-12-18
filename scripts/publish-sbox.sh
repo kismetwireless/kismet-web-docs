@@ -47,6 +47,8 @@ echo "Rebuilding site..."
     --rw "$PWD/public:/out" -- \
     sh /build-site.sh
 
+python3 -I scripts/check-code-ascii.py public || { echo "$0: not publishing: fix the code blocks above" >&2; exit 1; }
+
 if [ "$upload" = 1 ]; then
     rsync -avp --delete -e ssh public/ kismetwireless.net:www/
 fi
