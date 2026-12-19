@@ -108,6 +108,35 @@ A log name is taken when anything is already at it, or at its `.gz` or `.bz2` co
 
 
 
+## Free space alert
+
+Added after 2026-10-R1
+
+Kismet can watch the free space on every filesystem that holds an open log (and the log prefix), and raise the `LOWDISKSPACE` alert when it falls below a minimum.  It is off by default; turn it on in `kismet_logging.conf` or `kismet_site.conf` with either or both of:
+
+```
+logging.disk_alert.min_free_mb=1024
+logging.disk_alert.min_free_percent=5
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `logging.disk_alert.min_free_mb` | 0 (off) | Alert when free space is below this many MB |
+| `logging.disk_alert.min_free_percent` | 0 (off) | Alert when free space is below this percent of the filesystem |
+| `logging.disk_alert.interval` | 60 | Seconds between checks (5-3600) |
+| `logging.disk_alert.rate_window` | 900 | Seconds of history the growth rates cover (at least 2 intervals, at most a day) |
+| `logging.disk_alert.repeat` | 3600 | Seconds between repeats while space stays low; 0 raises it once |
+
+The alert says how fast Kismet's logs on that filesystem are growing and about how long until it is full at that rate.  If free space is falling more than 1.5 times faster than the logs grow (another program is filling the disk), it says so and gives the time at that rate too.  Once free space is back above the minimum (by 5% of it or 16 MB, whichever is larger, and by 1 percent point), Kismet logs a "back up to" message and the alert can fire again.  Snapshots of the pcapng ring log count against the filesystem of `logging.pcapng_ring.persist.dir`, not the ring itself.
+
+For example:
+
+> Free space on the filesystem holding /var/log/kismet is 812 MB (1.9%), below the 1.0 GB minimum (logging.disk_alert.min_free_mb).  Kismet's logs are growing about 96 MB/h; at that rate it is full in about 8 h 27 min.
+
+The current state of every watched filesystem is at the `/logging/disk.json` endpoint of the [logging API](/docs/api/logging/).
+
+The check runs on a timer thread.  A watched directory on a hung network mount stalls that check, and Kismet waits for it when shutting down.
+
 ## Keeping data frame contents out of the logs
 
 When monitoring networks you do not own, Kismet can drop the contents of Wi-Fi data frames and keep only their headers, so the devices, traffic counts and handshakes are still recorded, but not what was sent.

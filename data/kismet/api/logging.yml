@@ -26,6 +26,26 @@
     and `kismet.logfile.error`: why the log isn't working as it should, or `""`.  Both
     clear when the log rotates to a new file or closes.
 
+-
+  name: "Free space on log filesystems"
+  uri: "/logging/disk"
+  types: ["anyjson"]
+  roles: ["readonly"]
+  methods: ["GET"]
+  docs: |
+    Added after 2026-10-R1.  The state of the [free space alert](/docs/readme/logging/logging/#free-space-alert):
+    `kismet.logtracker.disk.enabled` (`0` when the check is off or logging is disabled), the settings
+    `kismet.logtracker.disk.min_free_mb`, `.min_free_percent`, `.interval`, `.rate_window` and `.repeat`,
+    and `kismet.logtracker.disk.filesystems`, one record per filesystem holding logs (at most 16):
+
+    * `kismet.logtracker.disk.fs.dirs`: the log directories on it (at most 8, resolved paths)
+    * `kismet.logtracker.disk.fs.total_bytes`, `.avail_bytes`, `.avail_percent`
+    * `kismet.logtracker.disk.fs.low`: `1` while below the minimum
+    * `kismet.logtracker.disk.fs.log_rate_bytes_s`: growth of Kismet's logs over the window, `-1` while unknown
+    * `kismet.logtracker.disk.fs.fs_fill_rate_bytes_s`: how fast free space falls (negative when it grows), `0` while unknown
+    * `kismet.logtracker.disk.fs.seconds_until_full`: `-1` when unknown or not filling
+    * `kismet.logtracker.disk.fs.last_check`: unix time of the last check
+
 - 
   name: "Start a log"
   uri: "/logging/by-class/{LOGCLASS}/start"
