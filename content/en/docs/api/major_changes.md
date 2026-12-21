@@ -41,7 +41,9 @@ For about a week in November 2026, development builds put the phy's type in `kis
 
 **Receiver range.**  Kismet records how far away devices which report their own position are heard in each direction, by kind of device and data source, over all time, the last day, and by altitude; see the [receiver range](/docs/readme/configuring/receiver_range/) and the [receiver range API](/docs/api/receiver_range/).
 
-**Device locations.**  The last location of a device (`kismet.common.location.last`) now has the time of the position in `kismet.common.location.time_sec` and `kismet.common.location.time_usec`.  Device locations no longer carry fields from Kismet's own GPS, such as `kismet.common.location.gps_uuid` or the GPS quality report, which could appear in them before.
+**Device locations.**  The last location of a device (`kismet.common.location.last`) now has the time of the position in `kismet.common.location.time_sec` and `kismet.common.location.time_usec`.  Device locations no longer carry fields from Kismet's own GPS, such as `kismet.common.location.gps_uuid` or the GPS quality report, which could appear in them before.  The new `kismet.common.location.heading_valid` is `1` when the location's heading is known, and is left out when it isn't; `kismet.common.location.heading` then means nothing, even when it is `0`.
+
+**802.11p / ITS-G5.**  Wi-Fi OCB stations are shown as `Wi-Fi OCB` devices, and ITS-G5 stations as `ITS Vehicle`, `ITS VRU`, `ITS Roadside Unit`, or `ITS Station`, with an `its.device` record, a reported location, and the `phydot11_its` device view.  See [802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/) and the [Wi-Fi API](/docs/api/wifi_dot11/).
 
 **ADS-B decoding.**  Aircraft speeds were converted as if they were mph and read 13% low; they're now correct km/h.  Altitude is no longer taken from velocity messages, which made it alternate with 0 or very large values.  Eastbound aircraft now have a heading.  An aircraft's reported location keeps the time its position was decoded, rather than the time of the last message heard from it.
 

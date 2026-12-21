@@ -23,7 +23,9 @@ The quality of the location estimates is determined in part by the quality of th
 
 GPS data is included in the log files, in PPI pcap files, and exported over the REST interface.
 
-Some devices (such as ADS-B aircraft, AIS vessels, Remote ID drones, and MeshCore and Meshtastic nodes) report their own location.  As of 2026-10-R1, Kismet keeps this as a separate *reported location* (`kismet.device.base.reported_location`, and the `reported_` columns in the kismetdb log), and the normal device location is always where Kismet was when it heard the device.
+Some devices (such as ADS-B aircraft, AIS vessels, Remote ID drones, MeshCore and Meshtastic nodes, and [ITS-G5](/docs/readme/datasources/wifi-80211p-its/) vehicles and roadside units) report their own location.  As of 2026-10-R1, Kismet keeps this as a separate *reported location* (`kismet.device.base.reported_location`, and the `reported_` columns in the kismetdb log), and the normal device location is always where Kismet was when it heard the device.
+
+After 2026-10-R1, a location whose heading is known carries `kismet.common.location.heading_valid` set to `1`.  When it is left out, the heading isn't known, and `kismet.common.location.heading` (often `0`) means nothing.
 
 Remote datasources can be configured with static GPS coordinates, or paired with a remote GPS tool.
 

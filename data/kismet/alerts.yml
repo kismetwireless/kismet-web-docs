@@ -418,6 +418,18 @@
     Shared sequence counter limits: a tool which randomizes its sequence numbers isn't found; counters are followed per receiver frequency, so a hopping source finds a pool more slowly than one locked to its channel; a pool of more than 64 BSSIDs alerts for each 64; sensor clocks more than 10 seconds apart weaken it, and a sensor on the pool's channel whose clock is off by more than about a minute can keep the pool from being found; and a pcapfile source read faster than real time (`realtime=false`) reorders frames too far for it.
 
 -
+  name: "DOT11OCBSPOOF"
+  class: "Spoof"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    An 802.11 OCB frame ([802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/)) came from the address of a device Kismet has already seen as an access point, client, WDS or ad-hoc peer, or bridged device.  Vehicle and roadside stations don't take part in a network, and the sender chooses the transmitter address of an OCB frame, so the frame may be forged to plant a position or ITS station record on that device.  Kismet ignores the frame.  The alert is raised at medium severity, and names the roles the address already had.
+
+    It is also raised when a device which sent OCB frames as an ITS station is later seen in one of those roles, unless the role comes from an S1G (HaLow) beacon or a Wi-Fi scan report, which have no frame for the alert.  Kismet then drops its ITS station record and reported location; rows already written to the kismetdb log keep the positions the earlier frames claimed.
+
+    The counts of ignored frames and dropped stations are in `dot11.its.ignored_infra` and `dot11.its.revoked`, from [`/phy/phy80211/its/status`](/docs/api/wifi_dot11/).
+
+-
   name: "EAPOLSTAINVALID"
   class: "exploit"
   phy: "dot11"

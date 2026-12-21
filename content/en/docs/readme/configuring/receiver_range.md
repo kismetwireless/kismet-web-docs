@@ -15,7 +15,7 @@ toc: true
 
 Added: `after 2026-10-R1`
 
-Devices which report their own position, such as aircraft (ADSB), vessels (AIS), drones (Remote ID), and Meshtastic and MeshCore nodes, show how far away Kismet can hear them.  Kismet records the furthest distance a device of each kind is heard at in each degree of bearing, for each data source and for all of them together.  This is drawn as the range outline on the web UI map, much like the coverage plot of an ADSB receiver.
+Devices which report their own position, such as aircraft (ADSB), vessels (AIS), drones (Remote ID), Meshtastic and MeshCore nodes, and ITS-G5 vehicles and roadside units, show how far away Kismet can hear them.  Kismet records the furthest distance a device of each kind is heard at in each degree of bearing, for each data source and for all of them together.  This is drawn as the range outline on the web UI map, much like the coverage plot of an ADSB receiver.
 
 For each kind of device, Kismet keeps:
 
@@ -50,7 +50,7 @@ The file the receiver range is saved in, by default `%h/.kismet/kismet_range.jso
 {{<configopt range_max_km "kind,km">}}
 The furthest distance, in kilometers, a position for a kind of device can be from Kismet; positions further away are taken as bad decodes.  The kind is the phy name, such as `ADSB`, or `UAV` for drones.  May be repeated for each kind, up to 2000km.
 
-By default the limits are 600km for `ADSB`, 250km for `AIS`, 25km for `UAV`, 400km for `Meshtastic` and `MeshCore`, and 500km for anything else.
+By default the limits are 600km for `ADSB`, 250km for `AIS`, 25km for `UAV`, 400km for `Meshtastic` and `MeshCore`, 5km for `ITS` (after 2026-10-R1), and 500km for anything else.
 
 ```
 range_max_km=ADSB,400

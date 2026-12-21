@@ -140,6 +140,51 @@
     This endpoint uses the [device view](/docs/api/device_views/) API.
 
 -
+  name: "ITS-G5 stations device view"
+  uri: "/devices/views/phydot11_its/devices"
+  types: ["anyjson"]
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  added: "after 2026-10-R1"
+  docs: |
+    A [device view](/docs/api/device_views/) of the [802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/)
+    stations: OCB devices whose own GeoNetworking packets decoded, shown as `ITS Vehicle`,
+    `ITS VRU`, `ITS Roadside Unit`, or `ITS Station`.  It is kept when `dot11.its.decode` and
+    `dot11.views.its` are on, the defaults.  Devices active since a time are returned by
+    `/devices/views/phydot11_its/last-time/{TIMESTAMP}/devices`.
+
+    Each station carries `its.device`, with its station id, station type and where the type came
+    from, GeoNetworking address, packet and message counts, and newest DENM; see
+    [ITS station fields](/docs/readme/datasources/wifi-80211p-its/#its-station-fields).  A station
+    later seen as an access point, client, WDS or ad-hoc peer, or bridged device loses
+    `its.device` and leaves the view.
+  notes: |
+    This endpoint uses the [device view](/docs/api/device_views/) API.
+
+-
+  name: "ITS-G5 status"
+  uri: "/phy/phy80211/its/status"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  added: "after 2026-10-R1"
+  types: ["anyjson"]
+  jsonparameters:
+    - {auto: "fields"}
+  docs: |
+    The state of [802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/) decoding, in
+    `dot11.its.status`:
+
+    | Field | Description |
+    | ----- | ----------- |
+    | dot11.its.decode | 1 when GeoNetworking in OCB data frames is decoded (`dot11.its.decode` on, and `dot11.hide_data` off) |
+    | dot11.its.ignored_infra | OCB frames ignored because their transmitter is an access point, client, WDS or ad-hoc peer, or bridged device, since the server started |
+    | dot11.its.revoked | ITS stations dropped because their address later showed up as an access point, client, WDS or ad-hoc peer, or bridged device, since the server started |
+
+    Ignored frames raise the [DOT11OCBSPOOF](/docs/readme/alerts/alerts/#dot11ocbspoof) alert, and so
+    do dropped stations, except when the new role comes from an S1G (HaLow) beacon or a Wi-Fi
+    scan report.
+
+-
   name: "Wi-Fi related devices"
   uri: "/phy/phy80211/related-to/{DEVICEKEY}/devices"
   methods: ["GET", "POST"]
