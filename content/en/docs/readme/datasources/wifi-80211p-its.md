@@ -86,6 +86,7 @@ The station type is taken from, in order: the basic container of the station's C
 | `its.denm.station_type` | Station type of the originating station |
 | `its.denm.cause_valid` | The cause and sub cause decoded |
 | `its.denm.cause`, `its.denm.subcause` | Event cause and sub cause codes; in version 2 DENMs, `cause` is the CauseCodeChoice alternative |
+| `its.denm.validity_duration` | Seconds the event is valid from its detection time; 600 when the DENM leaves it out |
 
 `detection_time` and `reference_time` are ETSI `TimestampIts` values: milliseconds since 2004-01-01 00:00:00 UTC, not unix time.  The event position is where the reported event is, not where the station is, and is never used as the station's location.
 
@@ -99,6 +100,45 @@ These are the station's own claims.  Kismet doesn't check the signatures of secu
 
 Positions count toward the [receiver range](/docs/readme/configuring/receiver_range/) as the kind `ITS`, with a limit of 5km.
 
+## Hazard warnings
+
+A DENM warns of an event, such as an accident, roadworks, or a stopped vehicle, and is repeated until the event's validity runs out.  Kismet tracks the DENMs stations send as hazard warnings, one for each action id (the station which detected the event and its sequence number), whichever station repeats it.
+
+A warning is `active` until it ends, as:
+
+| State | Why |
+| ----- | --- |
+| `cancelled` | The station which detected the event cancelled it |
+| `negated` | Another station reported that the event is over |
+| `expired` | Its validity ran out |
+| `revoked` | The station which sent it was dropped as [spoofed](#spoofing) |
+| `evicted` | The warning table was full, and it was the least recently heard |
+
+Signatures aren't checked, so any station can cancel or negate a warning; `terminated_by` shows which one did.  An ended warning is kept for a minute, so late repeats don't bring it back.  A DENM whose validity had already ended when it was sent (one replayed on the air), or whose times are more than a minute ahead of when it was heard, isn't tracked.  Each station can have started at most 32 of the warnings kept.
+
+Expiry follows the newest packet time heard, rather than the server's clock, so a replayed capture expires its warnings as it plays.  Mixing a fast pcap replay with live capture, or a source whose clock runs ahead, moves that clock to the newest packets, so the other stream's warnings end early, or as soon as they're heard.
+
+The active warnings are served by [`/phy/phy80211/its/hazards.json`](/docs/api/wifi_dot11/), and each new, changed, or ended warning is sent on the [event bus](/docs/api/eventbus/) as `DOT11_ITS_HAZARD`.  A warning is `changed` when its cause, sub cause, or validity changes, or its event position moves more than 50 meters.
+
+| Field | Contents |
+| ----- | -------- |
+| `its.hazard.action_station_id`, `its.hazard.action_sequence` | The action id |
+| `its.hazard.state` | `active`, or how it ended, above |
+| `its.hazard.cause_valid`, `its.hazard.cause`, `its.hazard.subcause` | As in `its.denm` |
+| `its.hazard.event_position_valid`, `its.hazard.event_lat`, `its.hazard.event_lon` | Event position |
+| `its.hazard.detection_time` | When the event was detected (`TimestampIts`) |
+| `its.hazard.reference_time` | When the newest DENM applied was generated, the cancelling or negating one once it ended (`TimestampIts`) |
+| `its.hazard.validity_duration` | Seconds the event is valid from its detection time |
+| `its.hazard.first_time`, `its.hazard.last_time` | When the warning was first and last heard (unix time) |
+| `its.hazard.end_time` | When the warning ends, or ended (unix time, on the packet clock above) |
+| `its.hazard.station_key`, `its.hazard.station_mac` | Device key and address of the station which sent the newest DENM |
+| `its.hazard.station_type` | That station's ETSI station type |
+| `its.hazard.station_position_valid`, `its.hazard.station_lat`, `its.hazard.station_lon` | That station's own position when it sent the DENM |
+| `its.hazard.terminated_by` | Address of the station which cancelled or negated it, `00:00:00:00:00:00` if none |
+| `its.hazard.revision` | Changes to the cause, sub cause, validity, or position so far |
+
+Warnings are kept in memory only, and need `dot11.its.decode`; `dot11.its.hazards_max` sets how many.
+
 ## What is decoded
 
 Kismet decodes, with bounded decoders written for these messages:
@@ -107,7 +147,7 @@ Kismet decodes, with bounded decoders written for these messages:
 * Secured packets in a signed or unsecured IEEE 1609.2 envelope, as far as their payload.  Signers, certificates, and signatures are not parsed or checked.  Encrypted packets aren't read.
 * For the station's own packets on the ports above, the ITS PDU header (protocol version, message id, station id).
 * CAMs, versions 1 and 2: the basic container (station type, reference position and altitude) and the heading and speed of the high frequency container.
-* DENMs, versions 1 and 2: the management container (action id, detection and reference time, termination, event position, station type) and the cause and sub cause of the situation container.
+* DENMs, versions 1 and 2: the management container (action id, detection and reference time, termination, event position, validity duration, station type) and the cause and sub cause of the situation container.
 
 This is not a full ASN.1 decoder: only these leading fields are read.  When a container carries extension data from a newer version of a standard, Kismet keeps what it read and stops there.  Other messages (MAPEM, SPATEM, IVIM, CPM, VAM) are counted, not decoded.
 
@@ -127,7 +167,9 @@ OCB stations aren't networks, and their addresses can be anyone's, so the WiGLE 
 
 ## Web UI
 
-The device list has an *ITS Type* column, in the *ITS* group under *Choose columns*, with the station type name; its tooltip shows where the type came from.  It can be filtered on as `itstype` or `its_type`.
+The device list has an *ITS Type* column, in the *ITS* group under *Choose columns*, with the station type name; its tooltip shows where the type came from.  It can be filtered on as `itstype` or `its_type`, with short names for the types: `car`, `truck`, `bus`, `tram`, `moped`, `motorcycle`, `bike`, `pedestrian`, `vru`, `rsu`, `special`, `trailer`, and `agri`, as in `itstype == truck`.  The *ITS Station ID* column shows the station id, and can be filtered on as `stationid`; `stationid ~ 23` finds ids with those digits anywhere (see [filters](/docs/readme/webui/webui_filters/)).
+
+The map has an *ITS stations* layer, drawn where the stations say they are, with an icon and color for vehicles, road users, roadside units, and stations of unknown type, and moving vehicles pointing where they're heading.  While there are active hazard warnings, a *Hazard warnings* overlay draws each one at its event position, or at the sending station when it has none, with a sign for its kind of cause and a dashed line to the station which sent it; pointing at a warning shows its cause, when it ends, and who sent it, and clicking it opens the sending station.  Both have a legend, which the button under the zoom buttons hides and shows.  The warnings are what the stations sent, unchecked.
 
 ## Options
 
@@ -143,4 +185,8 @@ Use the position, speed, and heading ITS stations send as their reported locatio
 
 {{<configopt dot11.views.its true false>}}
 Keep the `phydot11_its` device view of ITS stations.  On by default; needs `dot11.its.decode`.
+{{</configopt>}}
+
+{{<configopt dot11.its.hazards_max count>}}
+The most [hazard warnings](#hazard-warnings) kept at once, up to 65536, at about 200 bytes each; when the table is full, the least recently heard active warning is dropped.  0 turns warning tracking off.  1024 by default.  Needs `dot11.its.decode`.
 {{</configopt>}}

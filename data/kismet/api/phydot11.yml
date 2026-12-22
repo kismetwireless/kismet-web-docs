@@ -179,10 +179,62 @@
     | dot11.its.decode | 1 when GeoNetworking in OCB data frames is decoded (`dot11.its.decode` on, and `dot11.hide_data` off) |
     | dot11.its.ignored_infra | OCB frames ignored because their transmitter is an access point, client, WDS or ad-hoc peer, or bridged device, since the server started |
     | dot11.its.revoked | ITS stations dropped because their address later showed up as an access point, client, WDS or ad-hoc peer, or bridged device, since the server started |
+    | dot11.its.hazards_max | The most [hazard warnings](/docs/readme/datasources/wifi-80211p-its/#hazard-warnings) kept at once (`dot11.its.hazards_max`), 0 when they aren't tracked |
+    | dot11.its.hazards_active | Hazard warnings active now |
+    | dot11.its.hazards_refused | New warnings refused because their station had already started the most allowed (32) |
+    | dot11.its.hazards_evicted | Active warnings dropped, least recently heard first, because the table was full |
+    | dot11.its.hazards_stale | DENMs not tracked because their validity had ended by the time they were heard (replayed) |
+    | dot11.its.hazards_future | DENMs not tracked because their detection or reference time was ahead of when they were heard |
+    | dot11.its.hazards_older | DENMs ignored because the warning already had a newer one |
+    | dot11.its.hazards_unmatched | Cancellations and negations of warnings not active here |
+    | dot11.its.hazard_events_dropped | `DOT11_ITS_HAZARD` events dropped because too many were waiting |
+
+    The hazard counters count since the server started, and are 0 when warnings aren't tracked.
 
     Ignored frames raise the [DOT11OCBSPOOF](/docs/readme/alerts/alerts/#dot11ocbspoof) alert, and so
     do dropped stations, except when the new role comes from an S1G (HaLow) beacon or a Wi-Fi
     scan report.
+
+-
+  name: "ITS-G5 hazard warnings"
+  uri: "/phy/phy80211/its/hazards"
+  methods: ["GET", "POST"]
+  roles: ["readonly"]
+  added: "after 2026-10-R1"
+  types: ["anyjson"]
+  jsonparameters:
+    - {auto: "fields"}
+  docs: |
+    The active [hazard warnings](/docs/readme/datasources/wifi-80211p-its/#hazard-warnings) ITS-G5
+    stations sent in DENMs, one `its.hazard` record for each action id.  Ended warnings aren't
+    listed; they're sent on the [event bus](/docs/api/eventbus/) as `DOT11_ITS_HAZARD` with
+    `its.hazard.event` set to `ended`.  An empty list when `dot11.its.hazards_max` is 0 or
+    `dot11.its.decode` is off.
+
+    | Field | Description |
+    | ----- | ----------- |
+    | its.hazard.action_station_id | Station which detected the event (action id) |
+    | its.hazard.action_sequence | Sequence number of the event (action id) |
+    | its.hazard.state | `active` here; on the event bus, also `cancelled`, `negated`, `expired`, `revoked`, or `evicted` |
+    | its.hazard.cause_valid | The cause and sub cause decoded |
+    | its.hazard.cause, its.hazard.subcause | Event cause and sub cause codes (version 2: the CauseCodeChoice alternative) |
+    | its.hazard.event_position_valid | The event position is known |
+    | its.hazard.event_lat, its.hazard.event_lon | Event position |
+    | its.hazard.detection_time | When the event was detected, ms since 2004-01-01 00:00:00 UTC (`TimestampIts`) |
+    | its.hazard.reference_time | When the newest DENM applied was generated (the terminating one once ended), as `TimestampIts` |
+    | its.hazard.validity_duration | Seconds the event is valid from its detection time |
+    | its.hazard.first_time, its.hazard.last_time | When the warning was first and last heard (unix time) |
+    | its.hazard.end_time | When the warning ends, or ended (unix time, on the capture clock) |
+    | its.hazard.station_key | Device key of the station which sent the newest DENM |
+    | its.hazard.station_mac | Address of that station |
+    | its.hazard.station_type | ETSI station type of that station |
+    | its.hazard.station_position_valid | That station's own position is known |
+    | its.hazard.station_lat, its.hazard.station_lon | That station's own position when it sent the DENM |
+    | its.hazard.terminated_by | Address of the station which cancelled or negated it, `00:00:00:00:00:00` if none |
+    | its.hazard.revision | Changes to the cause, sub cause, validity, or event position so far |
+
+    These are the stations' own claims; DENM signatures aren't checked, so any station can cancel or
+    negate a warning.
 
 -
   name: "Wi-Fi related devices"

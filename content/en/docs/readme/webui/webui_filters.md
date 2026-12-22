@@ -48,6 +48,8 @@ After 2026-10-R1, the help button next to the box opens a guide to the filter sy
 | `first_time < 1h && phy == BTLE` | Bluetooth LE devices first seen in the last hour |
 | `related > 1` | BTLE random addresses sharing their payload with another address ([BTLE related devices](/docs/readme/configuring/randomized_macs/#btle-related-devices)) |
 | `similar > 1` | BTLE random addresses whose advertisements have the same structure as another address's |
+| `stationid ~ 23` | ITS-G5 stations whose station id contains the digits `23` |
+| `itstype == truck` | ITS-G5 light and heavy trucks |
 | `00:11:22` | Devices with `00:11:22` anywhere in any MAC address field |
 | `^00:11:22 \|\| 33:44$` | MAC addresses starting with `00:11:22`, or ending in `33:44` |
 | `!(phy == IEEE802.11)` | Everything but Wi-Fi |
@@ -73,7 +75,7 @@ Conditions next to each other without an operator are combined with `and`.  `and
 | -------- | ----- |
 | `==` (or `=`), `!=` | Equal, not equal |
 | `<`, `<=`, `>`, `>=` | Less than, greater than, for numbers and times |
-| `~` | Contains, in any case, for text; for MAC addresses, contains the octets anywhere |
+| `~` | Contains, in any case, for text; for MAC addresses, contains the octets anywhere; after 2026-10-R1, for whole numbers such as ids and counts, contains the digits |
 | `=~ /regex/` | Matches a regular expression, for text; a `/` in the expression is written `\/` |
 
 Text with spaces or operator characters goes in double quotes, as in `type == "Wi-Fi AP"`.  A word on its own, without a field, matches devices with that word in any of the fields the device list asks for.
@@ -140,7 +142,11 @@ Some columns answer to more than one name: the Wi-Fi QBSS usage column also to `
 
 A comparison on a field skips devices which don't have data for it.  `uptime > 1d` doesn't list clients, or access points which never sent a beacon timestamp, and `usage > 50` only lists access points which report QBSS.  A device without data for a field matches neither a comparison on it nor its negation: `!(usage > 50)` lists access points reporting QBSS usage of 50% or less, not every device without QBSS.
 
-Numbers and times can only be compared with `==`, `!=`, `<`, `<=`, `>`, and `>=`; text and MAC addresses with `==`, `!=`, `~`, and (for text) `=~`.
+Numbers and times can only be compared with `==`, `!=`, `<`, `<=`, `>`, and `>=`; text and MAC addresses with `==`, `!=`, `~`, and (for text) `=~`.  After 2026-10-R1, whole numbers, such as `packets`, `mmsi`, `pci`, or `stationid`, also take `~` with digits: `mmsi ~ 2442` lists vessels with `2442` anywhere in their MMSI.  Numbers which can have a fraction, such as `signal` or `speed`, can't.
+
+### Short names for values
+
+After 2026-10-R1, some text fields have short names for their values, listed in the help window.  An unquoted short name with `==` or `!=` stands for all of its values, and with `~` matches them as well as the text.  The ITS type column (`itstype`) knows `car`, `truck` (light and heavy trucks), `bus`, `tram`, `moped`, `motorcycle`, `bike`, `pedestrian`, `vru` (pedestrians, cyclists, and light VRU vehicles), `rsu` (roadside units), `special`, `trailer`, and `agri`, so `itstype == vru` lists vulnerable road users.  The ITS station id column answers to `stationid`.  See [802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/).
 
 ## Sorting
 

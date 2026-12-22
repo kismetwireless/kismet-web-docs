@@ -416,6 +416,8 @@ Generally packets which fail the FCS checksum are garbage - they are packets whi
 Usually there is no reason to set this option unless you are doing specific research on non-standard packets and hope to glean some information from corrupted packets.
 
 Setting this option may remove the ability to identify corrupt packets.
+
+After 2026-10-R1, Kismet also asks for the `control` and `otherbss` monitor flags with this option, since passing any monitor flags replaces the kernel's defaults; before, a source with `fcsfail` could stop seeing control frames and frames of other networks.
 {{</configopt>}}
 
 
@@ -425,6 +427,8 @@ Some drivers have the ability to report data that *looked* like a packet, but wh
 Usually there is no good reason to turn this on, unless you are doing research attempting to capture Wi-Fi-like data.
 
 Setting this option may remove the ability to identify corrupt packets.
+
+As with `fcsfail`, after 2026-10-R1 Kismet also asks for the `control` and `otherbss` monitor flags, so the source keeps control frames and other networks' frames.
 {{</configopt>}}
 
 

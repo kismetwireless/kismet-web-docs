@@ -161,7 +161,7 @@ Values without a history are graphed from when the page opens.
 
 ## The map
 
-The map tab draws the devices which have a place on it, in layers from `kismet.ui.mapSources`; each layer has a checkbox in the map's list.  The Overview's *Map* card draws the same layers and overlays, each with a switch in the card's settings instead.  A layer reads a device view every couple of seconds while the map is showing (and every 15 seconds while it's hidden, to keep paths going).
+The map tab draws the devices which have a place on it, in layers from `kismet.ui.mapSources`; each layer has a checkbox in the map's list.  The Overview's *Map* card draws the same layers and overlays, each with a switch in the card's settings instead.  A layer reads a device view every couple of seconds while the map is showing (and every 15 seconds while it's hidden, to keep paths going).  After 2026-10-R1, a layer whose view the server doesn't have, because the server is older or the view is turned off in its config, is left out of the map's list and isn't read.
 
 What to read:
 
@@ -190,7 +190,7 @@ How it looks:
 | `label(dev)`, `detail(dev)` | The device's label, and short text about it |
 | `color(dev)` | A CSS color |
 | `heading(dev)` | Degrees to point the icon, or null |
-| `legend()` | Optional: a node shown on the map while the layer is visible |
+| `legend` | Optional: the [legend](#legends) shown on the map while the layer is drawn; a description, or a function which returns one (called on each redraw, so its labels can follow the units settings) |
 
 `dev` has `key`, `name`, `phy`, `type`, `last_time`, the positions `rep`, `heard`, and `avg` (each `[lon, lat]` or null), `rep_alt`, `rep_speed`, and `rep_heading`, and the layer's own `fields`.
 
@@ -244,7 +244,7 @@ A plugin can draw shapes of its own over the map, such as a survey area or a rou
 | `icon` | The icon for the checkbox (default `'target'`) |
 | `shapes()` | Returns the shapes to draw; called whenever the overlay is drawn |
 | `watch(redraw)` | Optional: call `redraw()` when the shapes change; returns a function which stops watching |
-| `legend()` | Optional: a node shown on the map while the overlay is visible |
+| `legend` | Optional: the [legend](#legends) shown on the map while the overlay is drawn; a description, or a function which returns one (called on each redraw, so its labels can follow the units settings) |
 
 Points are `[lon, lat]`, as in device locations.  A shape is one of:
 
@@ -256,7 +256,7 @@ Points are `[lon, lat]`, as in device locations.  A shape is one of:
 | `{ type: 'circle', center: [lon, lat], radius }` | A circle, with the radius in meters |
 | `{ type: 'marker', center: [lon, lat], icon }` | An icon |
 
-Any shape may also have `color` and `fillColor` (CSS colors, including the theme's, such as `var(--ok)`), `weight` (the line width in pixels), `dash` (such as `'4 4'`), `fill` (polygons, rectangles and circles are filled unless it's `false`), `fillOpacity`, `label` (text shown when the pointer is over it), and `className` (extra classes, of letters, digits, `-` and `_`).  Shapes which aren't valid, such as points out of range, are skipped; an overlay draws at most 1000 shapes, of up to 10000 points each.
+Any shape may also have `color` and `fillColor` (CSS colors, including the theme's, such as `var(--ok)`), `weight` (the line width in pixels), `dash` (such as `'4 4'`), `fill` (polygons, rectangles and circles are filled unless it's `false`), `fillOpacity`, `label` (text shown when the pointer is over it: a string, or after 2026-10-R1 a list of up to 12 strings shown one per line, each cut at 200 characters), `onClick()` (after 2026-10-R1, called when the shape is clicked, such as to open a device with `kismet.ui.openDevice(key)`), and `className` (extra classes, of letters, digits, `-` and `_`).  Shapes which aren't valid, such as points out of range, are skipped; an overlay draws at most 1000 shapes, of up to 10000 points each.
 
 `kismet.widgets.map.zoomToOverlay(id)` zooms the map to an overlay; show the map tab with it, and a map which isn't drawn yet zooms there when it is:
 
@@ -292,5 +292,36 @@ kismet.eventbus.subscribe('GPS_LOCATION', ['kismet.common.location.geopoint'], (
         inside = now;
         redraws.forEach((fn) => fn());
     }
+});
+```
+
+### Legends
+
+Added: `after 2026-10-R1`
+
+A layer or overlay describes its legend, and the map draws it the same way as the built-in ones, at the lower left while the layer or overlay is drawn:
+
+| Field | |
+| ----- | - |
+| `title` | The legend's title; the layer's or overlay's title if not given |
+| `note` | Optional text shown when the pointer is over the legend |
+| `bar` | `{ colors, labels }`: a gradient of CSS colors, low to high, with labels spread evenly under it |
+| `items` | `[{ title, color, icon }, ...]`: a swatch each, a marker with the icon in that color, or a dot of the color without an icon |
+
+Colors may be theme colors, such as `var(--ok)`.  `legend` may be a function, called on each redraw, which returns a description, or `null` for no legend; a function which returns a DOM node of its own, as `legend()` did before, still has it shown as it is.  A button under the zoom buttons hides and shows every legend; it's only there while something drawn has one.
+
+The ADS-B layer's altitude bar is a function, so its labels follow the units setting:
+
+```javascript
+legend: () => ({ title: 'Altitude', bar: { colors: [0, 3000, 6000, 9000, 12000].map(altColor),
+    labels: [format.height(0), format.height(12000)] } }),
+```
+
+The survey quad above, with a swatch for each color:
+
+```javascript
+ui.mapOverlays.add({
+    id: 'quad', title: 'Survey quad', shapes: ...,
+    legend: { items: [{ title: 'Inside', color: 'var(--ok)' }, { title: 'Outside', color: 'var(--error)' }] },
 });
 ```

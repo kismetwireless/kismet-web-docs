@@ -73,6 +73,8 @@ The *Map* tab places devices by where they report themselves or where Kismet hea
 
 {{< screenshot name="webui-map" alt="The Map tab" >}}
 
+After 2026-10-R1, layers and overlays which have a legend, such as the aircraft altitude colors, show it at the lower left; the button under the zoom buttons hides and shows the legends, and is only there while one is drawn.  A layer for a device view the server doesn't have, because it's turned off in the config, isn't listed.  [ITS-G5](/docs/readme/datasources/wifi-80211p-its/#web-ui) vehicles, road users and roadside units have an *ITS stations* layer, and the active hazard warnings they send a *Hazard warnings* overlay.
+
 The *Insights* tab shows how devices relate: here, Wi-Fi clients and the access points they use.
 
 {{< screenshot name="webui-insights" alt="The Insights tab" >}}
