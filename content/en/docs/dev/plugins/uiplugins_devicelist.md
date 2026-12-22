@@ -85,14 +85,15 @@ The [search box](/docs/readme/webui/webui_filters/) knows every column by its `i
 
 | Option | |
 | ------ | - |
-| `filterKind` | What `sortField` holds: `'text'`, `'number'`, `'time'` (a timestamp), `'mac'`, or `'duration'` (a length of time) |
+| `filterKind` | What `sortField` holds: `'text'`, `'number'`, `'integer'` (a whole number; after 2026-10-R1), `'time'` (a timestamp), `'mac'`, or `'duration'` (a length of time) |
 | `filterConvert` | For a duration, a function from seconds to the field's units, such as `kismet.ui.durationIn.us` (seconds if not given) |
 | `filterWide` | Field paths the search box uses for the name with a `*`, such as `ssid*` |
 | `filterEmpty` | The value, or list of values, the field holds when it has no data; filters on the column skip those devices |
 | `filterPresent` | A field which is 0 or missing when the column has no data; filters on the column skip those devices |
 | `filterNames` | More names for the column in the search box |
+| `filterValues` | Short names for a text column's values, as `{ word: [values] }`, listed in the search help; after 2026-10-R1 |
 
-The kind decides which comparisons are allowed, and how a value is read: durations such as `1d` on a `'time'` field compare how long ago it was, and on a `'duration'` field are converted to the field's units.  Without `filterKind`, a field is a number or time when the server's short names say so (fields ending in `_time` are times), and text otherwise.
+The kind decides which comparisons are allowed, and how a value is read: durations such as `1d` on a `'time'` field compare how long ago it was, and on a `'duration'` field are converted to the field's units.  After 2026-10-R1, `~` on an `'integer'` field matches its digits anywhere in the number, as the server reads whole numbers as text: `stationid ~ 23` is sent as `its.device/its.device.station_id icontains "23"` and finds `1234`.  A `'number'` field may hold a decimal, which the server won't read as text, so `~` is refused on it.  Without `filterKind`, a field is a number or time when the server's short names say so (fields ending in `_time` are times), and text otherwise.
 
 The Wi-Fi module's uptime column holds the beacon timestamp, in microseconds, which is 0 for devices which never sent one:
 
@@ -124,6 +125,21 @@ ui.deviceColumns.add({
     filterNames: ['qbss', 'utilization', 'usage'],
     filterPresent: `${beacon}/dot11.advertisedssid.dot11e_qbss`,
     render: (row) => (row.qbss ? kismet.widgets.cellgraphs.fillBar(row.qbss_usage) : ''),
+});
+```
+
+An unquoted word in `filterValues` stands for its values: with `==` or `!=` it means any or none of them, and with `~` it also matches them.  Its ITS type column gives short names for the station types the server sends, so `itstype == truck` matches `light truck` and `heavy truck`:
+
+```javascript
+ui.deviceColumns.add({
+    id: 'its_station_type', title: 'ITS Type', priority: 140, group: 'ITS', width: '9em',
+    fields: [['its.device/its.device.station_type_name', 'its_type']],
+    sortField: 'its.device/its.device.station_type_name',
+    filterKind: 'text',
+    filterNames: ['itstype'],
+    filterEmpty: '',
+    filterValues: { car: ['passenger car'], truck: ['light truck', 'heavy truck'], rsu: ['roadside unit'] },
+    render: (row) => (typeof row.its_type === 'string' ? row.its_type : ''),
 });
 ```
 
@@ -191,11 +207,11 @@ The `id` is the phy name as the server reports it.
 ui.searchFields.add({
     id: 'ais', description: 'AIS MMSI, name, and callsign',
     fields: [`${ais}/${ais}.mmsi`, `${ais}/${ais}.name`, `${ais}/${ais}.callsign`],
-    filterKind: { [`${ais}/${ais}.mmsi`]: 'number' },
+    filterKind: { [`${ais}/${ais}.mmsi`]: 'integer' },
 });
 ```
 
-`filterKind`, `filterConvert`, `filterEmpty`, and `filterPresent` work as they do for columns, either one for all the fields or as `{ path: value }`; `filterNames` gives more names.  After 2026-10-R1, `help` describes the search group in the search help window, and `phy` (the phy, as the server names it) puts it under that phy there.
+`filterKind`, `filterConvert`, `filterEmpty`, and `filterPresent` work as they do for columns, either one for all the fields or as `{ path: value }`; `filterNames` gives more names, and after 2026-10-R1 `filterValues` gives short names for values, one set for all the fields.  After 2026-10-R1, `help` describes the search group in the search help window, and `phy` (the phy, as the server names it) puts it under that phy there.
 
 After 2026-10-R1, `searchOnly` lists paths the server searches without sending them, for fields inside lists of records, such as an Ethernet device's addresses or a Wi-Fi client's DHCP hostname.  They're sent as the device view's [`search_fields`](/docs/api/device_views/) only while a search or filter is active, and `fields` can be left out when `searchOnly` is given:
 
@@ -217,7 +233,7 @@ ui.searchFields.add({
 | `names` | What the search box calls the fields (default `[id]`) |
 | `fields` | The fields |
 | `phy` | The phy, as the server names it, whose fields these are; the hint is left out when the server doesn't have the phy |
-| `filterKind`, `filterConvert`, `filterEmpty`, `filterPresent` | As for search fields |
+| `filterKind`, `filterConvert`, `filterEmpty`, `filterPresent`, `filterValues` | As for search fields |
 | `help` | What the names mean, for the search help window; after 2026-10-R1 |
 
 The AIS module names the vessel details:
@@ -227,7 +243,7 @@ const filterHint = (id, names, fields, more = {}) =>
     ui.filterHints.add({ id, phy: 'AIS', names, fields, ...more });
 
 filterHint('ais_mmsi', ['mmsi'], [`${ais}/${ais}.mmsi`],
-    { filterKind: 'number', filterEmpty: 0, help: 'Maritime Mobile Service Identity' });
+    { filterKind: 'integer', filterEmpty: 0, help: 'Maritime Mobile Service Identity' });
 filterHint('ais_ship_name', ['ship_name', 'vessel'], [`${ais}/${ais}.name`], { filterEmpty: '' });
 filterHint('ais_callsign', ['callsign'], [`${ais}/${ais}.callsign`], { filterEmpty: '' });
 // Speed over ground, in knots

@@ -214,6 +214,16 @@
 
         Published when a complete (or estimated to be complete) WPA handshake is captured
 
+    ##### DOT11_ITS_HAZARD
+
+    * Content
+
+        Contains 2 keys: DOT11_ITS_HAZARD, the `its.hazard` record of an [ITS-G5 hazard warning](/docs/readme/datasources/wifi-80211p-its/#hazard-warnings), as served by `/phy/phy80211/its/hazards.json`, and `its.hazard.event`: `new`, `changed`, or `ended`.
+
+    * Generation
+
+        After 2026-10-R1, published when a warning is first heard, when its cause, sub cause, or validity changes or its event position moves more than 50 meters (`changed`), and when it ends; an ended warning's `its.hazard.state` says why.  Events are sent once a second, in the order they happened.  Not published when `dot11.its.hazards_max` is 0 or `dot11.its.decode` is off.
+
     ##### GPS_LOCATION
 
     * Content
