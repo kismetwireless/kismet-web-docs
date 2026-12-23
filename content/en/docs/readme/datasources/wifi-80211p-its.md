@@ -157,7 +157,7 @@ Nothing is decoded with `dot11.hide_data` on; OCB stations are still shown as `W
 
 The transmitter address of an OCB frame is chosen by the sender, so a forged frame can name an access point or client Kismet already knows, and try to plant a position or ITS station record on it.  OCB frames from the address of a device already seen as an access point, client, WDS or ad-hoc peer, or bridged device are ignored, and raise the [DOT11OCBSPOOF](/docs/readme/alerts/alerts/#dot11ocbspoof) alert.
 
-A station which is later seen as one of these is no longer an ITS station: its `its.device` record and reported location are dropped, its device type follows its new role, and DOT11OCBSPOOF is raised (except when the role comes from an S1G beacon or a Wi-Fi scan report).  Rows already written to the [kismetdb log](/docs/dev/kismetdb/) before that keep the positions the forged frames claimed.
+A station which later sends frames as one of these is no longer an ITS station: its `its.device` record and reported location are dropped, its device type and channel follow its new role, and DOT11OCBSPOOF is raised (except when the role comes from an S1G beacon or a Wi-Fi scan report).  After 2026-10-R1, only frames the station sends change its role; frames sent to it, or which name its address as a network, don't.  Rows already written to the [kismetdb log](/docs/dev/kismetdb/) before that keep the positions the forged frames claimed.
 
 The counts of both since the server started are in the [ITS status](/docs/api/wifi_dot11/) endpoint, `/phy/phy80211/its/status`, as `dot11.its.ignored_infra` and `dot11.its.revoked`.
 
