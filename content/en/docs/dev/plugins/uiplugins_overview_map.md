@@ -243,7 +243,7 @@ A plugin can draw shapes of its own over the map, such as a survey area or a rou
 | `id`, `title`, `priority`, `defaultVisible` | The overlay |
 | `icon` | The icon for the checkbox (default `'target'`) |
 | `shapes()` | Returns the shapes to draw; called whenever the overlay is drawn |
-| `watch(redraw)` | Optional: call `redraw()` when the shapes change; returns a function which stops watching |
+| `watch(redraw)` | Optional: call `redraw()` when the shapes change; returns a function which stops watching.  After 2026-10-R1, each map calls it while the overlay is switched on and the returned function when it's switched off or the map closes, so it may be called again later |
 | `legend` | Optional: the [legend](#legends) shown on the map while the overlay is drawn; a description, or a function which returns one (called on each redraw, so its labels can follow the units settings) |
 
 Points are `[lon, lat]`, as in device locations.  A shape is one of:
