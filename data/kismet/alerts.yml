@@ -50,6 +50,18 @@
     ```
 
 -
+  name: "ASSOCSSIDMISMATCH"
+  class: "denial"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an unprotected association or reassociation request to an access point naming an SSID that BSSID never advertised in a beacon or named in a probe response.  MediaTek's proprietary `mt_wifi` access point driver, and hostapd, refuse such a request but remove the station from the access point's other network, even with management frame protection, as published in the [PiSKuit](#mediatek-mt_wifi-piskuit) research.  An empty, all-NUL or over-32-byte SSID, or no SSID element at all, counts as a mismatch too: a real client always sends the network's SSID.  Medium severity.
+
+    It is only checked for a BSSID with a cleanly parsed beacon and an SSID it has named.  With several SSID elements, the first is checked, and the last when it names an SSID.  An SSID dropped from the BSSID's full SSID list (`dot11.ssids.max_per_device`) isn't checked.  Hidden networks and multi-SSID (MBSSID) access points are handled; 802.11ah (HaLow) networks aren't checked.
+
+    A client with a stale profile for a renamed network sends these too.  Forged beacons or probe responses naming the attacker's SSID for the BSSID quiet it for that SSID.
+
+-
   name: "BEACONRATE"
   class: "trend"
   phy: "dot11"
@@ -613,9 +625,23 @@
 
     * an RSN element whose cipher, AKM or PMKID count runs past the element;
     * a (re)association request with more than one RSN element, which is never legitimate; a harmless first RSN element can otherwise hide the one the driver acts on from the other checks;
-    * an OWE Diffie-Hellman element whose key doesn't match its group.
+    * an OWE Diffie-Hellman element whose key doesn't match its group;
+    * a (re)association request with more than one OWE Diffie-Hellman element, where a station sends one (after 2026-10-R1, from the [PiSKuit](#mediatek-mt_wifi-piskuit) follow-up).
 
     High severity.
+
+-
+  name: "MULTIAKMASSOC"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an association or reassociation request, or message 2 of the 4-way handshake carrying a copy of its RSN element, listing several AKM suites.  A station selects exactly one; MediaTek's proprietary `mt_wifi` access point driver accepts the list if any AKM in it is offered, as published in the [PiSKuit](#mediatek-mt_wifi-piskuit) research.
+
+    * **High severity** when the list includes DPP or OWE (a login with an all-zero key on a WPA2 or transition network, OWE on a password network, or a reboot when management frame protection capability is set), or SAE without management frame protection (the first step of the [SAEnguine](#mediatek-mt_wifi-saenguine) zero-PMK attack).
+    * **Low severity** for any other list, raised at most once a minute so those can't use up the alert's rate limit.
+
+    Message 2 is checked only when it isn't encrypted and its key data holds an RSN element; every RSN element in it is checked.
 
 -
   name: "NETSTUMBLER"
@@ -697,9 +723,19 @@
   phy: "dot11"
   added: "after 2026-10-R1"
   docs: |
-    A station sent an association or reassociation request selecting OWE (Opportunistic Wireless Encryption, "Enhanced Open") without the OWE Diffie-Hellman parameter element OWE requires, or listing OWE among several AKM suites.  Such requests make MediaTek's proprietary `mt_wifi` access point driver dereference a NULL key and crash, as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Critical severity.
+    A station sent an association or reassociation request selecting OWE (Opportunistic Wireless Encryption, "Enhanced Open") alone, without the OWE Diffie-Hellman parameter element OWE requires.  Such requests make MediaTek's proprietary `mt_wifi` access point driver dereference a NULL key and crash on older firmware, as published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research, and can panic later builds when management frame protection capability is set ([PiSKuit](#mediatek-mt_wifi-piskuit)).  Critical severity.
 
-    A request missing the Diffie-Hellman element is only judged when the whole frame was captured.  A request listing OWE among several AKM suites with a WPS element also raises [WPSASSOCBYPASS](#wpsassocbypass): they are two separate flaws.
+    A request missing the Diffie-Hellman element is only judged when the whole frame was captured.  After 2026-10-R1, a request listing OWE among several AKM suites raises [MULTIAKMASSOC](#multiakmassoc) instead.
+
+-
+  name: "OWEDHBADPOINT"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an association or reassociation request whose OWE Diffie-Hellman public key names no point on its curve (groups 19, 20 and 21: P-256, P-384 and P-521).  MediaTek's proprietary `mt_wifi` access point driver searches forever for the missing point; the access point hangs until it is power cycled, while it keeps beaconing, as published in the [PiSKuit](#mediatek-mt_wifi-piskuit) research.  A malformed key, whose x is not below the curve's field prime, is reported as well.  High severity.
+
+    Checking a key against the curve costs a few microseconds, so it is limited per capture source by `dot11.ids.owe_point_checks` (see [tuning](/docs/readme/tuning/tuning/)) (5000 requests a second by default); malformed keys are always reported unless that option is `0`.  The first and last OWE Diffie-Hellman elements of a request are checked; a request with more than one raises [MTWIFIIELEN](#mtwifiielen).
 
 -
   name: "PROBECHAN"
@@ -801,14 +837,27 @@
   docs: |
     A station sent an association or reassociation request selecting SAE (WPA3-Personal) without management frame protection capability.  MediaTek's proprietary `mt_wifi` access point driver refuses such a request but keeps SAE on the station's record, the first step of the zero-PMK attack published in the [SAEnguine](#mediatek-mt_wifi-saenguine) research.  Medium severity, for:
 
-    * **one AKM suite**, SAE or FT over SAE, sent to a network whose last cleanly parsed beacon allows only SAE and OWE or requires management frame protection, where WPA3 requires SAE clients to use it;
-    * **several AKM suites**, one of them SAE, sent to any network: a station selects exactly one, so the request isn't compliant.
+    * **one AKM suite**, SAE or FT over SAE, sent to a network whose last cleanly parsed beacon allows only SAE and OWE or requires management frame protection, where WPA3 requires SAE clients to use it.
 
-    The RSN capabilities must be present in the request; a shortened RSN element doesn't say whether the station supports management frame protection, and isn't judged.  A request which raises [OWEASSOCCRASH](#oweassoccrash) doesn't raise this too.
+    After 2026-10-R1, a request listing SAE among several AKM suites raises [MULTIAKMASSOC](#multiakmassoc) instead.
+
+    The RSN capabilities must be present in the request; a shortened RSN element doesn't say whether the station supports management frame protection, and isn't judged.
 
     SAE clients without management frame protection exist (a supplicant with it turned off, or a driver without BIP), and joining a network that requires it they send this too; they are refused and retry, and the alert is rate limited.  A network in WPA2/WPA3 transition mode accepts them, so the one-AKM case isn't judged there.
 
-    Not detected: other refusals that may leave SAE on the station's record on `mt_wifi`, such as a cipher mismatch, if the attacker uses one of them instead.
+    Not detected: other refusals that may leave SAE on the station's record on `mt_wifi`, such as a cipher mismatch, if the attacker uses one of them instead.  The login that follows is reported by [SAEOPENLOGIN](#saeopenlogin).
+
+-
+  name: "SAEOPENLOGIN"
+  class: "exploit"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    A station sent an open system authentication, then within 3 seconds an association or reassociation request selecting SAE alone with no PMKID, with no SAE authentication frame from the station, no successful SAE confirm from the access point, and no request naming a PMKID between them.  That is the login with an all-zero PMK on MediaTek's proprietary `mt_wifi` access point driver, after SAE was left on the station's record, as published in the [PiSKuit](#mediatek-mt_wifi-piskuit) research (and the [SAEnguine](#mediatek-mt_wifi-saenguine) zero-PMK attack).  A real SAE client either authenticates with SAE first, or uses a cached PMKSA, which sends open authentication and a PMKID.
+
+    High severity when the network requires management frame protection or allows only SAE and OWE, medium otherwise.  It is raised once per open authentication, and names an SAE exchange for the same address up to 60 seconds earlier, which the attack uses.  Commits from the access point, refused confirms and other authentication algorithms don't quiet it.
+
+    A channel-hopping source that misses every SAE frame of a real login, or capture sources whose clocks disagree, can raise it falsely.
 
 -
   name: "THREADJOINABLE"
