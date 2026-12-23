@@ -167,7 +167,7 @@ After 2026-10-R1, Kismet raises alerts for the attacks on MediaTek's proprietary
 | [EAPOLSTAINVALID](#eapolstainvalid) | an EAPOL-Key frame from a station no supplicant sends, such as the message 3 which crashes the access point |
 | [FOURADDREAPOL](#fouraddreapol) | an unprotected 4-address EAPOL frame naming another client, which removes it |
 | [MTWIFIACTIONLEN](#mtwifiactionlen), [MTWIFIFRAG](#mtwififrag), [MTWIFIIELEN](#mtwifiielen) | action frames, fragments and elements shaped for the memory-safety bugs |
-| [OWEASSOCCRASH](#oweassoccrash) | an OWE association request which crashes the access point |
+| [OWEASSOCCRASH](#oweassoccrash) | an OWE association request without its key, which crashes the access point |
 | [RADARREPORT](#radarreport) | an unprotected radar report, which can push a DFS access point off its channel |
 | [SAEASSOCNOMFP](#saeassocnomfp) | an SAE association request without management frame protection, the first step of the zero-PMK attack |
 | [UNPROTDATARSN](#unprotdatarsn) | unencrypted data into a WPA2/WPA3 network, delivered before the handshake (CVE-2025-20674); off by default |
@@ -182,7 +182,7 @@ Some attacks and forms can't be told from a single frame, and aren't reported:
 
 * A WPS element with valid attributes and no RSN element, sent to a WPA2 network whose beacons advertise WPS: that is what a real WPS enrollee sends.
 * An open system authentication sent to another network on the same access point, which also removes the client.
-* The zero-PMK handshake itself; only its first step, [SAEASSOCNOMFP](#saeassocnomfp), is reported.
+* The zero-PMK handshake itself; its first step, [SAEASSOCNOMFP](#saeassocnomfp), and the login that follows, [SAEOPENLOGIN](#saeopenlogin), are reported.
 * The stale SAE attack, which pairs an authentication with a later association; channel-hopping sources can't judge such a pair reliably.
 * The protected (CCMP) form of the 4-address EAPOL frame.
 * Crashes and reboots of the access point.
@@ -192,6 +192,21 @@ Some attacks and forms can't be told from a single frame, and aren't reported:
 * A different address 3: every check of a frame from a station to its access point needs the frame addressed to the access point in both address 1 and address 3.  If `mt_wifi` finds the network by address 1 alone, a frame with another address 3 evades them all.
 
 Forged beacons can also quiet some alerts.  One forged, complete beacon from the access point's address replaces what Kismet knows about the network, which can quiet [CLIENTREMOVAL](#clientremoval), the one-AKM case of [SAEASSOCNOMFP](#saeassocnomfp), and the [WPSASSOCBYPASS](#wpsassocbypass) reasons which depend on the network (and, with a Wi-Fi Direct element, the WPA3 RSN reason too).  The downgrade in such a beacon probably raises [CRYPTODROP](#cryptodrop) or [ADVCRYPTCHANGE](#advcryptchange).  Forged probe responses can't do this: once Kismet has seen a beacon, probe responses don't change what it knows about the network's security.
+
+## MediaTek mt_wifi (PiSKuit)
+
+After 2026-10-R1, Kismet also raises alerts for the follow-up attacks on `mt_wifi` published in the [PiSKuit](https://subjective.work/blog/piskuit/en.html) research, which work on firmware with the SAEnguine fixes.
+
+| Alert | What it reports |
+|---|---|
+| [ASSOCSSIDMISMATCH](#assocssidmismatch) | an association request naming an SSID the access point never named, which removes the client from the access point's other network |
+| [MULTIAKMASSOC](#multiakmassoc) | an association request, or its copy in handshake message 2, listing several AKM suites, which can log in with an all-zero key |
+| [OWEDHBADPOINT](#owedhbadpoint) | an OWE public key with no point on its curve, which hangs the access point until it's power cycled |
+| [SAEOPENLOGIN](#saeopenlogin) | open authentication followed by an SAE association with no SAE exchange: the all-zero PMK login |
+
+[MTWIFIIELEN](#mtwifiielen) also covers a request with more than one OWE key.  [OWEASSOCCRASH](#oweassoccrash) and [SAEASSOCNOMFP](#saeassocnomfp) now cover requests with one AKM suite; several raise [MULTIAKMASSOC](#multiakmassoc).
+
+[SAEOPENLOGIN](#saeopenlogin) pairs two frames a few milliseconds apart on one channel, so a channel-hopping source rarely splits them; it may still miss an attack, and missing every SAE frame of a real login can raise it falsely.
 
 ## Alerts
 

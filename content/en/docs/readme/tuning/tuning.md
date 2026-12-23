@@ -215,6 +215,11 @@ It is off because some captures report frames the hardware already decrypted wit
 {{</configopt>}}
 
 
+{{<configopt dot11.ids.owe_point_checks requests>}}
+Association requests a second, per capture source, whose OWE public keys are checked against their curve for the [OWEDHBADPOINT](/docs/readme/alerts/alerts/#owedhbadpoint) alert (after 2026-10-R1; default `5000`, at most `100000`).  Each check costs a few microseconds; requests over the limit are skipped and counted in a message once a minute.  Malformed keys are always reported.  `0` turns the check and the alert off.
+{{</configopt>}}
+
+
 {{<configopt dot11_fingerprint_devices true false>}}
 Kismet does advanced fingerprinting of 802.11 devices. 
 
