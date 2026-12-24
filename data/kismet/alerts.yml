@@ -1,4 +1,17 @@
 -
+  name: "ADHOCCONFLICT"
+  class: "spoof"
+  phy: "dot11"
+  docs: |
+    The same BSSID has been seen as an access point and as an ad-hoc (IBSS) network.  This may be a misconfigured or misbehaving device, but can also indicate a spoofing or "evil twin" attack.
+
+    Only frames that show the BSSID's own role count: beacons and probe responses (ones for an access point sent by the BSSID itself, ad-hoc ones from any member of the network), and data sent from the access point.  Association frames and stations that only joined an ad-hoc network don't count.
+
+    The alert is raised each time the BSSID switches role, for example `IEEE80211 network BSSID 02:00:00:00:00:01 switched from access point to ad-hoc`.  A single forged ad-hoc beacon naming a real access point raises it twice, once for the switch to ad-hoc and once when the access point next beacons, so the text names neither side as the spoofer.
+
+    In 2026-10-R1 and earlier a bug kept this alert from ever firing; after 2026-10-R1 it works as described here.
+
+-
   name: "ADVCRYPTCHANGE"
   class: "trend"
   phy: "dot11"
