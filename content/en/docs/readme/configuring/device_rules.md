@@ -305,6 +305,7 @@ rule watchlist-signal {
 * An expression can have at most 256 operators, nested at most 64 deep.
 * Rules set over the API can be at most 256KB of text.
 * All of the rules together can make at most 256 views.
+* After 2026-10-R1, a `matches` regex, from the config or the API, may nest groups at most 32 deep, and each match is limited as [REST regex filters](/docs/api/command_param/#regex-limits) are: 100000 backtracking steps, a depth of 100000, and 16MiB of heap.  With the PCRE2 JIT, only the step limit applies.
 
 ## Shipped rules
 

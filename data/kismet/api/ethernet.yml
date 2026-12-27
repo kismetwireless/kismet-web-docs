@@ -179,7 +179,7 @@
     success:
       - [200, "Success"]
     failure:
-      - [500, "Invalid IP address"]
+      - [400, "Invalid IP address"]
 
 -
   name: "Ethernet status"

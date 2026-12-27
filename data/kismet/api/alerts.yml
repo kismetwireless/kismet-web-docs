@@ -164,7 +164,7 @@
       - [200, "Success"]
     failure:
       - [404, "No alert with this ID in the backlog"]
-      - [500, "Invalid alert ID"]
+      - [400, "Invalid alert ID"]
 
 -
   name: "Define an alert"

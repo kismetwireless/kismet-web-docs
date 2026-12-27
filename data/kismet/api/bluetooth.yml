@@ -44,4 +44,4 @@
     success:
       - [200, "Success"]
     failure:
-      - [500, "Invalid device key"]
+      - [400, "Invalid device key"]

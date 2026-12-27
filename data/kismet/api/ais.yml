@@ -45,7 +45,7 @@
     Messages sent by the client are ignored.
   responses:
     failure:
-      - [500, "Invalid UUID"]
+      - [400, "Invalid UUID"]
 
 -
   name: "AIS map data"
