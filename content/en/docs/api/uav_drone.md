@@ -15,7 +15,7 @@ toc: true
 
 Kismet can identify UAVs and drones by specific fingerprints (such as DJI DroneID elements in
 WiFi beacons), by [Open Drone ID / Remote ID](/docs/readme/datasources/drone-opendroneid/) broadcasts,
-or by common SSIDs and manufacturers.
+or by common SSIDs and manufacturers.  After 2026-10-R1, `uav.match` SSID patterns are held to the [regex limits](/docs/api/command_param/#regex-limits); an SSID which hits one isn't matched.
 
 Remote ID devices include a `uav.remoteid` record in the UAV device data, with the decoded Basic ID,
 Location, System, Self ID, Operator ID and authentication fields.  Fields only appear once they have

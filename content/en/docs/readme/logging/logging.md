@@ -172,7 +172,7 @@ What happens to the data frames of devices no filter matches; by default `pass`,
 {{<configopt dot11_content_filter "addresstype,macaddress,value">}}
 Added after 2026-10-R1
 
-Cut (`block`) or keep (`pass`) the contents of data frames by address: `source`, `destination`, `network` (the BSSID), `other` (the WDS transmitter) or `any`, with a MAC address or MAC mask as in the [kismetdb packet filter](/docs/readme/logging/kismetdb/).
+Cut (`block`) or keep (`pass`) the contents of data frames by address: `source`, `destination`, `network` (the BSSID), `other` (the WDS transmitter) or `any`, with a MAC address or MAC mask as in the [kismetdb packet filter](/docs/readme/logging/kismetdb/), or a lone `*` for every address.
 
 To log the contents of only some devices, block by default and pass those devices:
 

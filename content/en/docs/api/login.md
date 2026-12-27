@@ -35,11 +35,13 @@ If the administrator username and password is provided via Basic auth or via get
 
 *Added 2020-10* API-token-only consumers of the API should provide *ONLY* the API token given, and supply it in the `KISMET` cookie (or, after 2026-10-R1, `KISMET_<httpd_port>`) or URI parameter.
 
+A valid session token or API key is used first.  Without one, a Basic auth `user:password` is checked.  After 2026-10-R1, when there is no Basic `user:password`, the `user` and `password` URI parameters are checked even if the request has another `Authorization` header, such as a stale `Bearer` token or another scheme; before, any `Authorization` header kept them from being checked.
+
 ### Passwords from another site
 
 After 2026-10-R1, a password (HTTP Basic auth, or the `user` and `password` URI parameters) which the browser says was sent from a page on another site is never checked, and never counts toward the [login lockout](/docs/readme/configuring/webserver/), so another site can't lock its visitors out.  On a read-only `GET` or `HEAD` the password is ignored and the request goes on without a login; websockets, other methods, and endpoints which change state get a `403`.  With `httpd_allow_cors` on, the origin in `httpd_allowed_origin` isn't treated as another site.
 
-Remote capture tools logging in with a password still work: over plain HTTP their requests come from the same site, and over TLS Kismet accepts the `Origin: http://<host>` their websocket library sends.  Scripts and capture tools should use an API key (`--apikey` for capture tools) instead of a password.
+Remote capture tools logging in with a password still work: over plain HTTP their requests come from the same site, and over TLS Kismet accepts the `Origin: http://<host>` their websocket library sends, and a wrong password gets a `401` (it was a `403`).  Their websocket password logins are locked out apart from other password logins; see the [login lockout](/docs/readme/configuring/webserver/).  Scripts and capture tools should use an API key (`--apikey` for capture tools) instead of a password: API key logins never count toward the lockout.
 
 ## API Keys 
 
