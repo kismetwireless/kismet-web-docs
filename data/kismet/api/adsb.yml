@@ -73,7 +73,7 @@
     Messages sent by the client are ignored.
   responses:
     failure:
-      - [500, "Invalid UUID"]
+      - [400, "Invalid UUID"]
 
 -
   name: "ADSB map data"
@@ -138,7 +138,8 @@
     success:
       - [200, "Success"]
     failure:
-      - [500, "Invalid UUID, or a datasource with that UUID already exists"]
+      - [400, "Invalid UUID"]
+      - [409, "A datasource with that UUID already exists"]
 
 -
   name: "ADSB proxy websocket"

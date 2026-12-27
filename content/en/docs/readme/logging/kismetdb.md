@@ -250,6 +250,8 @@ A masked group works like an IP netmask specification:  the value after the `/` 
 
 The most common use for masked matching is to match OUIs which are the first 3 bytes of the MAC address.
 
+A `*` may be used in place of the `/`, as in `11:22:33:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard.  There is no wildcard address for a whole phy: a filter line with a `*` address, such as `802.15.4,*,pass`, is skipped with an error in the log.
+
 ### Device filters
 
 Filtering device records from the `kismetdb` log will not prevent Kismet from showing them, but prevents Kismet from logging them.

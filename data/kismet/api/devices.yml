@@ -585,7 +585,7 @@
       - [200, "Success"]
     failure:
       - [400, "Invalid regex"]
-      - [500, "Invalid timestamp"]
+      - [400, "Invalid timestamp"]
 
 -
   name: "Set device name"
@@ -620,7 +620,8 @@
     success:
       - [200, "Device name set"]
     failure:
-      - [500, "Invalid device key, no such device, or missing name"]
+      - [400, "Invalid device key, or missing name"]
+      - [404, "No such device"]
 
 -
   name: "Delete device tag"
@@ -651,7 +652,9 @@
     success:
       - [200, "Device tag deleted"]
     failure:
-      - [500, "Invalid device key, no such device, or no such tag"]
+      - [400, "Invalid device key"]
+      - [404, "No such device"]
+      - [500, "Missing `tagname`, or no such tag"]
 
 -
   name: "PHY list"

@@ -109,4 +109,6 @@
     success:
       - [200, "Success"]
     failure:
-      - [500, "Invalid UUID, no such log, a log type which can't start a new file, a log which isn't open, or a log template without `%i`"]
+      - [400, "Invalid UUID"]
+      - [404, "No such log"]
+      - [500, "A log type which can't start a new file, a log which isn't open, or a log template without `%i`"]

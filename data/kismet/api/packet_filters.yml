@@ -48,9 +48,13 @@
   docs: |
     MAC address filters use the type `mac_filter`.
 
-    MAC filters are phy-specific, because the same MAC could be used across multiple PHYs. 
+    MAC filters are phy-specific, because the same MAC could be used across multiple PHYs.
+
+    After 2026-10-R1, the whole request is checked before anything changes, and its addresses
+    apply at once; filters for a phy which has not yet been loaded are kept, and applied when
+    the phy loads.  See [MAC address filters](#mac-address-filters).
   example: |
-    ```json 
+    ```json
     {
       "filter": {
         "AA:BB:CC:DD:EE:FF": true,
@@ -58,11 +62,16 @@
       }
     }
     ```
+  responses:
+    success:
+      - [200, "Set filter"]
+    failure:
+      - [400, "Filter is not a dictionary of MAC addresses and booleans, or an invalid MAC address, phy name, or block name"]
 
 - 
   name: "Removing a MAC filter"
   uri: "/filters/packet/{FILTERID}/{PHYNAME}/{BLOCKNAME}/remove_filter"
-  types: ["json"]
+  types: ["cmd"]
   methods: ["POST"]
   roles: ["admin"]
   uriparameters:
@@ -71,10 +80,21 @@
     - {name: "BLOCKNAME", type: "string", description: "Name of filter group (source, destination, network, other, or any)"}
   jsonparameters: 
     - 
-      name: "addresses"
-      type: "JSON list"
+      name: "filter"
+      type: "JSON array"
       description: |
-        List of MAC addresses to be removed from the target filter. 
+        List of MAC addresses to be removed from the target filter.
+  example: |
+    ```json
+    {
+      "filter": ["02:00:00:00:00:01"]
+    }
+    ```
+  responses:
+    success:
+      - [200, "Removed filter"]
+    failure:
+      - [400, "Filter is not an array, or an invalid MAC address, phy name, or block name"]
 
 -
   name: "Class filter"
@@ -125,7 +145,7 @@
     success:
       - [200, "Default filter: 0 or 1"]
     failure:
-      - [500, "Invalid request"]
+      - [400, "`default` is missing or isn't a string"]
 
 -
   name: "Setting class MAC filters"
@@ -162,7 +182,7 @@
     success:
       - [200, "Set filter"]
     failure:
-      - [500, "Filter is not a dictionary, or invalid MAC address"]
+      - [400, "Filter is not a dictionary of MAC addresses and booleans, or an invalid MAC address or phy name"]
 
 -
   name: "Removing class MAC filters"
@@ -191,4 +211,4 @@
     success:
       - [200, "Removed filter"]
     failure:
-      - [500, "Filter is not an array, or invalid MAC address"]
+      - [400, "Filter is not an array, or an invalid MAC address or phy name"]

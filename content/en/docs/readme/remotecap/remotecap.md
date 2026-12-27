@@ -197,6 +197,8 @@ Generally, an API key is preferred.
 Password for authenticating to the remote capture connection, if not using an API key 
 
 Generally, an API key is preferred.
+
+After 2026-10-R1, Kismet ignores or refuses passwords sent from a page on another site.  Capture tools are still accepted: over plain HTTP they count as the same site, and with `--ssl` Kismet accepts the `http://<host>` origin their websocket library sends.  Prefer `--apikey`.
 {{</argument>}}
 
 

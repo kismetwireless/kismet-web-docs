@@ -46,6 +46,10 @@ MAC filters can be applied to:
 
 Address filters are applied in the order:  `source`, `destination`, `network`, `other`, `any`, `default`.  If an address is accepted by the `source` stage and would be rejected by the `destination` stage, the filter will *accept* the packet, as this is the first operation.
 
+MAC addresses are written as a single address, such as `02:00:00:00:00:01`, or as a masked group, such as `02:00:00:00:00:00/FF:FF:FF:00:00:00`.  A `*` may be used in place of the `/` before the mask, as in `02:00:00:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard, and an address may have only one `/` or `*`.  There is no wildcard address: a lone `*` is refused.
+
+After 2026-10-R1, packet and class MAC filter requests are checked in full before anything changes.  A bad MAC address, phy name, or block name is a `400` and changes nothing; a phy name is 1 to 64 bytes of `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`.  The addresses in one request apply all at once.  Filters for a phy which hasn't registered yet are kept, and apply when it does.
+
 ### Filter IDs
 
 * `kismetdb_packets` - Packets written to the [kismetdb log](/docs/readme/logging/kismetdb/).

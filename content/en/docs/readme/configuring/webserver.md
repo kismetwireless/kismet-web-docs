@@ -91,6 +91,8 @@ After 2026-10-R1.  How many wrong web login passwords (HTTP Basic auth, or `user
 
 While an address is locked out, password logins from it get a `429` with a `Retry-After` header, without the password being checked, and the connection is closed.  Each lockout is logged and raises a [`LOGINLOCKOUT` alert](/docs/readme/alerts/alerts/).  An IPv6 client counts by its /64.
 
+Basic auth and URI passwords are counted and locked out separately, so a page sending URI passwords can't lock out the web UI's login; an address gets up to twice `httpd_login_max_failures` guesses per window in all.  Up to 4096 addresses are tracked for each.  A password sent from a page on another site is never checked or counted; see [passwords from another site](/docs/api/login/#passwords-from-another-site).
+
 Sessions and API keys keep working during a lockout, so a browser that is already logged in isn't affected.  Behind a [reverse proxy](#using-proxies-and-forwarding) every client shares the proxy's address, so one client's wrong passwords lock out password logins for all of them.
 {{</configopt>}}
 

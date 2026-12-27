@@ -240,6 +240,11 @@
     Re-open a closed source.  
 
     Re-opening a source uses the existing source definition.
+  responses:
+    failure:
+      - [400, "Invalid UUID"]
+      - [404, "No such datasource"]
+      - [409, "Source already running"]
 
 -
   name: "Update a cell source definition"
@@ -304,9 +309,14 @@
       required: true
       description: Source UUID 
   docs: | 
-    Pause a source. 
+    Pause a source.
 
-    Paused sources are not clsoed, but packets received from them will be discarded. 
+    Paused sources are not clsoed, but packets received from them will be discarded.
+  responses:
+    failure:
+      - [400, "Invalid UUID"]
+      - [404, "No such datasource"]
+      - [409, "Source already paused"]
 
 - 
   name: "Resuming a source"
@@ -323,7 +333,12 @@
   docs: | 
     Resume a paused source.
 
-    Paused sources are not clsoed, but packets received from them will be discarded. 
+    Paused sources are not clsoed, but packets received from them will be discarded.
+  responses:
+    failure:
+      - [400, "Invalid UUID"]
+      - [404, "No such datasource"]
+      - [409, "Source already running"]
 
 - 
   name: "Interface list"
@@ -409,7 +424,8 @@
     success:
       - [200, "Success"]
     failure:
-      - [500, "Invalid UUID or no such datasource"]
+      - [400, "Invalid UUID"]
+      - [404, "No such datasource"]
 
 -
   name: "Antennas"
