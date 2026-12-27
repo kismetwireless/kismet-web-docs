@@ -250,7 +250,16 @@ A masked group works like an IP netmask specification:  the value after the `/` 
 
 The most common use for masked matching is to match OUIs which are the first 3 bytes of the MAC address.
 
-A `*` may be used in place of the `/`, as in `11:22:33:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard.  There is no wildcard address for a whole phy: a filter line with a `*` address, such as `802.15.4,*,pass`, is skipped with an error in the log.
+A `*` may be used in place of the `/`, as in `11:22:33:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard.
+
+After 2026-10-R1, a lone `*` as the address is every MAC address of the phy, such as `kis_log_device_filter=802.15.4,*,block`.  Exact and masked addresses win over the phy's `*`, and the `*` wins over the filter default, so this logs only one 802.15.4 device:
+
+```
+kis_log_device_filter=802.15.4,*,block
+kis_log_device_filter=802.15.4,02:00:00:00:00:01,pass
+```
+
+In packet filters, the `*` entries are used only when no address of any block matches, in the order `source`, `destination`, `network`, `other`, `any`; a `network` or `other` `*` also covers packets with no such address.  Filter addresses are checked as in the [filter API](/docs/api/packet_filter/#mac-address-filters): an address with spaces, a character other than hex digits and `:`, or a misplaced `*` such as `*FF`, is skipped with an error in the log.
 
 ### Device filters
 

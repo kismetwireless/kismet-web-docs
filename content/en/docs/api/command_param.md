@@ -195,7 +195,9 @@ After 2026-10-R1, regex filters on the device views, `/devices/last-time/`, `/de
 
 Each match is limited to 100000 backtracking steps and a recursion depth of 100000; with PCRE2, a match may also use at most 16MiB of heap.  With PCRE1, the recursion limit is sized to fit in 1MiB of stack, which is safe on glibc but can crash Kismet on musl and other systems with small thread stacks; build with PCRE2 there.
 
-Matching one device may take at most 50ms of CPU time.  A device which hits any of these limits, or takes longer, is left out of the result as if it didn't match; this isn't an error.  The server logs how many devices were left out at most once a minute.
+Matching one device may take at most 50ms of CPU time.  A device which hits any of these limits, or takes longer, is left out of the result as if it didn't match; this isn't an error.  The server logs how many devices were left out at most once a minute, as an `ERROR` line.
+
+The same pattern and match limits apply to `matches` in [device rules](/docs/readme/configuring/device_rules/#limits), to [APSPOOF and SSIDCANARY](/docs/readme/alerts/alerts/#apspoof-rules) rules, and to `uav.match` SSID patterns.
 
 A request whose regex filter takes longer than 10 seconds in all is answered with `400`.  A pattern which is too long, nests too deep, or isn't valid, too many pairs, or a `regex` which isn't a list of `[multifield, regex]` pairs, is also a `400`, with a fixed message which doesn't repeat the pattern.
 

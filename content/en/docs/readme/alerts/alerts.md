@@ -92,7 +92,9 @@ A rule can also be written on one line, as `name:ssid=...,validmacs=...` (`apspo
 alerts.apspoof.rule=Corp:ssid="^Corp WiFi$",validmacs="02:00:00:00:00:01,02:00:00:00:00:02"
 ```
 
-A rule with no ssid, a regex that doesn't compile, or no or a bad `validmacs` address is ignored in either form, with an error naming the rule and line.  A group that sets `ssid` or `validmacs` more than once in a file uses the last value, with an error, and every value is checked: a bad one ignores the rule.  A one-line rule that repeats an option uses the first.
+A rule with no ssid, a regex that doesn't compile, or no or a bad `validmacs` address is ignored in either form, with an error naming the rule and line.
+
+After 2026-10-R1, `ssid` regexes, for APSPOOF and SSIDCANARY, are held to the [regex limits](/docs/api/command_param/#regex-limits) of the REST filters, as are `uav.match` SSID patterns.  A rule whose pattern is over 4096 bytes or nests groups over 32 deep is ignored at startup, with an error saying the ssid "isn't a valid regular expression within the regex limits (4096 bytes, groups nested 32 deep)"; such a `uav.match` line is skipped with an error.  An SSID whose match hits the backtracking, depth, or heap limit is taken as not matching, so a costly pattern can't stall packet handling; at most once a minute an `ERROR` line gives the number of such SSIDs, never the SSIDs themselves.  A group that sets `ssid` or `validmacs` more than once in a file uses the last value, with an error, and every value is checked: a bad one ignores the rule.  A one-line rule that repeats an option uses the first.
 
 Rule names match in any case.  Of the rules with one name, one-line or grouped, the one loaded last wins (an ignored rule never does), and `kismet_site.conf` loads after `kismet_alerts.conf`.  A group isn't filled in from a one-line rule.  Rules are tried in the order they're defined (a group where its own line is, or where its first option in load order is), and the first that matches names the alert, so a rule from `kismet_site.conf` comes after every shipped rule, even one that replaces a shipped rule.
 

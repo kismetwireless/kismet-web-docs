@@ -21,9 +21,14 @@
   uriparameters: 
     - {name: "FILTERID", type: "string", description: "Filter ID"}
   jsonparameters: 
-    - {name: "default", type: "string", description: "Default behavior, such as `reject` or `allow`"}
-  docs: | 
+    - {name: "default", type: "string", description: "Default behavior, such as `reject` or `allow`; see [filter logic](#filter-logic)"}
+  docs: |
     Configure the default behavior of the specified filter.
+  responses:
+    success:
+      - [200, "Default filter: 0 or 1"]
+    failure:
+      - [400, "`default` is missing, isn't a string, or isn't a known value"]
 
 - 
   name: "Adding a MAC filter"
@@ -52,7 +57,8 @@
 
     After 2026-10-R1, the whole request is checked before anything changes, and its addresses
     apply at once; filters for a phy which has not yet been loaded are kept, and applied when
-    the phy loads.  See [MAC address filters](#mac-address-filters).
+    the phy loads.  A lone `*` as the address covers every MAC of the phy.  See [MAC address
+    filters](#mac-address-filters).
   example: |
     ```json
     {
@@ -118,7 +124,9 @@
     Changes made through the API are not saved to the configuration.
   return: |
     JSON object of the filter ID, description, type, default, and the per-phy filter map of MAC
-    addresses to filter values (`true` to block, `false` to pass).
+    addresses to filter values (`true` to block, `false` to pass).  After 2026-10-R1, each
+    phy's `*` entry, which covers every address not otherwise matched, is in
+    `kismet.classfilter.macaddr.phy_wide` (phy to `0` or `1`).
   responses:
     success:
       - [200, "Success"]
@@ -138,14 +146,15 @@
       required: true
       description: |
         Default behavior for objects which do not match a filter.  `block`, `deny`, `reject`,
-        `filter`, `true`, or `1` block them; any other value, such as `pass`, passes them.
+        `filter`, `true`, `t`, or `1` block them; `pass`, `allow`, `accept`, `false`, `f`, or
+        `0` pass them, in any case.  Any other value is refused.
   docs: |
     Configure the default behavior of the specified class filter.
   responses:
     success:
       - [200, "Default filter: 0 or 1"]
     failure:
-      - [400, "`default` is missing or isn't a string"]
+      - [400, "`default` is missing, isn't a string, or isn't a known value; nothing changes"]
 
 -
   name: "Setting class MAC filters"
@@ -168,7 +177,8 @@
         of `false` indicates the matching MAC address *will be passed*.
   docs: |
     Add MAC addresses to a class filter.  Filters for a phy which has not yet been loaded are
-    kept, and applied when the phy loads.
+    kept, and applied when the phy loads.  After 2026-10-R1, a lone `*` as the address covers
+    every MAC of the phy that no other address matches.
   example: |
     ```json
     {

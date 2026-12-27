@@ -30,4 +30,6 @@ After 2026-10-R1, devices which no `exclude` rule matches make up the [device vi
 
 Rules set over the API come after the rules from the Kismet config, and replace only the rules set earlier over the API.
 
+After 2026-10-R1, a device whose regex tests take over 50ms matches no rule with a regex test, in the API as everywhere else, and is missing any sort key with one; see the [limits](/docs/readme/configuring/device_rules/#limits).
+
 {{< kismet_api device_rules >}}

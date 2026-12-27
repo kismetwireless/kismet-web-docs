@@ -33,6 +33,8 @@ The filter engine recognizes several terms when setting filtering:  `true`, `rej
 `false`, `allow`, `pass`, and `accept` are synonymous for allowing a packet to pass the filter and 
 be processed.
 
+After 2026-10-R1, `set_default` takes `1`, `true`, `t`, `reject`, `deny`, `filter`, or `block` to block, and `0`, `false`, `f`, `pass`, `allow`, or `accept` to pass, in any case.  Any other value, or a missing or non-string `default`, is a `400` and changes nothing; before, any other value passed.
+
 ### MAC address filters 
 
 MAC address filters use the filter type `mac_filter`, and filter (perhaps obviously) on MAC addresses. 
@@ -46,7 +48,20 @@ MAC filters can be applied to:
 
 Address filters are applied in the order:  `source`, `destination`, `network`, `other`, `any`, `default`.  If an address is accepted by the `source` stage and would be rejected by the `destination` stage, the filter will *accept* the packet, as this is the first operation.
 
-MAC addresses are written as a single address, such as `02:00:00:00:00:01`, or as a masked group, such as `02:00:00:00:00:00/FF:FF:FF:00:00:00`.  A `*` may be used in place of the `/` before the mask, as in `02:00:00:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard, and an address may have only one `/` or `*`.  There is no wildcard address: a lone `*` is refused.
+MAC addresses are written as a single address, such as `02:00:00:00:00:01`, or as a masked group, such as `02:00:00:00:00:00/FF:FF:FF:00:00:00`.  A `*` may be used in place of the `/` before the mask, as in `02:00:00:00:00:00*FF:FF:FF:00:00:00`; it is not a wildcard, and an address may have only one `/` or `*`.
+
+After 2026-10-R1, a lone `*` as the address is every MAC address of the phy, in both packet and class filters.  Exact and masked addresses are checked first, then the phy's `*`, then the filter default.  In a packet filter, every block's exact and masked addresses are checked first, in the order above, and then the `*` entries, in the order `source`, `destination`, `network`, `other`, `any`; the first `*` set decides.  A `*` applies to every packet of the phy, so a `network` or `other` `*` also applies to packets which have no such address.  For example, to log only one device's packets:
+
+```json
+{
+  "filter": {
+    "*": true,
+    "02:00:00:00:00:01": false
+  }
+}
+```
+
+posted to `/filters/packet/kismetdb_packets/IEEE802.11/any/set_filter`.  `remove_filter` with `"*"` removes the phy's `*` entry for that block.  The `*` entries are listed apart from the addresses, in `kismet.packetfilter.macaddr.phy_wide` (phy, then block, to `0` to pass or `1` to block) and `kismet.classfilter.macaddr.phy_wide` (phy to `0` or `1`).
 
 After 2026-10-R1, packet and class MAC filter requests are checked in full before anything changes.  A bad MAC address, phy name, or block name is a `400` and changes nothing; a phy name is 1 to 64 bytes of `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`.  The addresses in one request apply all at once.  Filters for a phy which hasn't registered yet are kept, and apply when it does.
 
