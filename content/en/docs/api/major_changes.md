@@ -107,6 +107,12 @@ For about a week in November 2026, development builds put the phy's type in `kis
 
 **Karma reasons are bits.**  `dot11.karma.reason` is a set of bits: `1` answers for networks the BSSID doesn't advertise, `2` a beaconed pool, and the new `4`, one of many BSSIDs beaconing with one shared sequence number counter.  BSSIDs flagged for it carry `dot11.karma.seq_stream_id` and `dot11.karma.seq_stream_bssids`; see the [Wi-Fi API](/docs/api/wifi_dot11/).
 
+**SSID view.**  The SSID list endpoints sort `dot11.ssidgroup.ssid` and `dot11.ssidgroup.crypt_string` in text order (they came back in no useful order before), a regex or search matches only the SSID group's own fields, not the device lists inside it, and a `last_time` filter which isn't a whole number of seconds is answered with `400`.
+
+**Wi-Fi AP and ad-hoc types.**  The AP or ad-hoc type of a Wi-Fi BSSID follows the role its own beacons and probe responses advertise last: a forged IBSS beacon, an ad-hoc data frame, or a scan report no longer turns a real AP into an ad-hoc device for good, and the AP's next beacon restores it.  [Wi-Fi scan reports](/docs/api/wifi_scanningmode/) set a type only on devices which don't have one yet.
+
+**Data source UUIDs.**  A capture tool which reports a malformed or all-zero UUID for its source no longer gives the source that UUID: the source keeps the UUID the server made for it and an `ERROR` message names it.  An all-zero `uuid=` in a source definition is refused like a malformed one.  nRF 52840 sources have a new default UUID and default name (the serial number is padded with zeros instead of spaces); set `uuid=` and `name=` on the source to keep the old values.  bladeRF Wi-Fi sources have a valid default UUID; the old one was malformed and never used.
+
 #### 2026-10-R1
 
 **Major change to device location data.**  Devices that report their own position (ADS-B aircraft, AIS vessels, Remote ID drones, MeshCore and Meshtastic nodes) previously had that position written into the device location.  The device location now always means where Kismet was when it heard the device, and the position the device reports is kept separately:
