@@ -48,6 +48,7 @@ echo "Rebuilding site..."
     sh /build-site.sh
 
 python3 -I scripts/check-code-ascii.py public || { echo "$0: not publishing: fix the code blocks above" >&2; exit 1; }
+python3 -I scripts/check-line-endings.py || { echo "$0: not publishing: fix the line endings above" >&2; exit 1; }
 
 if [ "$upload" = 1 ]; then
     rsync -avp --delete -e ssh public/ kismetwireless.net:www/
