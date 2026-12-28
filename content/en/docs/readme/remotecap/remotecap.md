@@ -177,7 +177,7 @@ This should only need to be changed if using a HTTP proxy and re-homing Kismet u
 
 Supplied endpoints should include the full path to the websocket endpoint; for example: 
 
-`--endpoint=/proxy/kismet/datasource/remote/datasource.ws`
+`--endpoint=/proxy/kismet/datasource/remote/remotesource.ws`
 {{</argument>}}
 
 

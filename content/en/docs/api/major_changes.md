@@ -175,7 +175,7 @@ Changes to ipc/remote:
 
 Changes to the REST API:
 
-* Added a [view-specific device subscription API](/docs/api/device_views/#realtime-device-monitoring-by-view) under `/device/views/[VIEWID]/monitor.ws`
+* Added a [view-specific device subscription API](/docs/api/device_views/#realtime-device-monitoring-by-view) under `/devices/views/[VIEWID]/monitor.ws`
 * Added a [datasource-specific ADSB hex API](/docs/api/adsb/#adsb-raw-websocket) under `/datasource/by-uuid/[uuid]/adsb_raw.ws`
 * Added `class` and `severity` to [alert definitions](/docs/api/alerts/#alert-severities) and returned alerts
 
@@ -185,7 +185,7 @@ This version introduces a complete rewrite of the internal webserver implementat
 
 Changes to the REST API:
 
-* 802.11 handshake pcaps are now found on `/phy/phy80211/by-key/[key]/pcap/handshake.pcap` and `/phy/phy80211/by-key/[key]/pcap/handshake-pmkid.pcap`.  The original MAC-based filenames are passed with the `attachment; filename=...` header.
+* 802.11 handshake pcaps are now found on `/phy/phy80211/by-key/[key]/device/[device]/pcap/handshake.pcap` and `/phy/phy80211/by-key/[key]/pcap/handshake-pmkid.pcap`.  The original MAC-based filenames are passed with the `attachment; filename=...` header.
 * Per-uuid pcapng streams are now found at `/datasource/pcap/by-uuid/[uuid]/packets.pcapng`
 * Per-device pcapng streams are now found at `/devices/pcap/by-key/[key]/packets.pcapng`
 * Phy80211 per-bssid pcap streams are now found at `/phy/phy80211/pcap/by-bssid/[mac]/packets.pcapng`
@@ -202,8 +202,8 @@ New endpoints:
 * Realtime message, alert, GPS, system status, and more via the [eventbus](/docs/api/eventbus/) websocket at `/eventbus/events.ws`
 * [API auth token manipulation](/docs/api/login/#api-tokens-and-roles) endpoints on `/auth/apikey/generate.cmd`, `/auth/apikey/revoke.cmd`, and `/auth/apikey/list.json`.
 * Runtime [changing of the devicefound/deviceleft alert list](/docs/api/devices/#device-presence-alerts-view) via `/devices/alerts/mac/[type]/add.cmd`, `/devices/alerts/mac/[type]/remove.cmd` and `/devices/alerts/mac/[type]/macs.json`
-* Live [ADSB data](/docs/api/adsb/#adsb-raw-websocket) in text/hex mode via `ws://.../phy/RTLADSB/raw.ws`, streams a text-based hex output of the ADSB data
-* Live [ADSB data](/docs/api/adsb/#adsb-beast-websocket) in binary/beast mode via `ws://.../phy/RTLADSB/beast.ws`, streams a binary beast-protocol ADSB dump
+* Live [ADSB data](/docs/api/adsb/#adsb-raw-websocket) in text/hex mode via `ws://.../phy/ADSB/raw.ws`, streams a text-based hex output of the ADSB data
+* Live [ADSB data](/docs/api/adsb/#adsb-beast-websocket) in binary/beast mode via `ws://.../phy/ADSB/beast.ws`, streams a binary beast-protocol ADSB dump
 * Subscription-style [live device monitoring](/docs/api/devices/#realtime-device-monitoring) websocket endpoint at `ws://.../devices/monitor.ws`
 
 
