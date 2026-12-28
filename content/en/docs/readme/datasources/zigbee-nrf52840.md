@@ -101,6 +101,8 @@ nRF 52840 datasources in Kismet can be referred to as simply `nrf52840`.  These 
 source=nrf52840:device=/dev/ttyUSB0
 ```
 
+Without a `name=`, the source is named `nrf52840-` and a number made from the serial port; after 2026-10-R1 that number is padded with zeros instead of spaces, and the default UUID changed with it.  Set `name=` and `uuid=` to keep the names of existing sources.
+
 ## Limitations
 
 You must specify a `device=` configuration pointing to the serial port this device has been assigned by the kernel; it can not be automatically detected, and will not appear in the datasource list.

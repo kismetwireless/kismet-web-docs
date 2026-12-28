@@ -43,6 +43,8 @@ Configuration files are plain text.
 
 Any lines beginning with a `#` are comments, and are ignored.
 
+After 2026-10-R1, config files, rules files, and list files with Windows (CRLF) line endings are read the same as files with Unix line endings.
+
 Typically, example or default values are provided in comments; to enable or change that option, uncomment the line and set it accordingly - or better yet, put it in your `kismet_site.conf` file, details below.
 
 Configuration options all take the form of:
