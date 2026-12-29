@@ -370,6 +370,34 @@ Many drivers use `virtual interfaces` or `VIFs` to control behavior.  Kismet wil
 Use the `vif=` option to set a specific name for the VIF.  It will be created if it does not exist.
 {{</configopt>}}
 
+### ITS (5.9GHz vehicle) channels
+
+{{<configopt its "eu">}}
+Added: `after 2026-10-R1`
+
+Capture the 10MHz vehicle channels at 5.9GHz ([802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/)).  `eu`, the only region for now, is the European channels at 5860 to 5920MHz.
+
+```
+source=wlan0:its=eu
+```
+
+The source stays on the control channel, 5900MHz (180), unless it has a `channel=` or is told to hop.  It hops with `channel_hop=true`, over the channels the interface can tune, or with a `channels=` list.  Channels can be given by number or frequency, with or without `W10` (`180`, `5900`, `5900W10`), and are shown by frequency.
+
+```
+source=wlan0:its=eu,channel_hop=true
+source=wlan0:its=eu,channels="5900,5890"
+```
+
+The source doesn't open when the driver has no 10MHz support, or the regulatory domain doesn't allow the channels; the error says which.
+
+* `truncate_data` can't be used with `its`, and the source doesn't open: it would cut off the vehicle messages.
+* `filter_mgmt` is ignored, with a warning, since it would drop them.
+* `block_channels` only affects hopping.
+
+For [remote capture](/docs/readme/remotecap/remotecap/), the server and the capture tool both need a version with this option.
+{{</configopt>}}
+
+
 ### Filtering options 
 
 {{<configopt filter_locals true false>}}
@@ -440,7 +468,7 @@ Turn on verbose error reporting and warnings; this will raise alerts when channe
 
 ## Custom / non-standard channels
 
-Some sources - the Atheros 9k and possibly 10k series - support half-width (10MHz) and quarter-width (5MHz) channels.  These channels must be specified manually with `channels=...` or `add_channels=...`.
+Some sources - the Atheros 9k and possibly 10k series - support half-width (10MHz) and quarter-width (5MHz) channels.  These channels must be specified manually with `channels=...` or `add_channels=...`, except for the 5.9GHz vehicle channels, which [`its=eu`](#its-59ghz-vehicle-channels) sets up.
 
 Often these devices seem to have difficulty switching between normal and custom channel modes; you may need to set a card to use *only* 5MHz or 10MHz channels instead of mixing with normal mode.
 

@@ -187,7 +187,7 @@
     | dot11.its.hazards_future | DENMs not tracked because their detection or reference time was ahead of when they were heard |
     | dot11.its.hazards_older | DENMs ignored because the warning already had a newer one |
     | dot11.its.hazards_unmatched | Cancellations and negations of warnings not active here |
-    | dot11.its.hazard_events_dropped | `DOT11_ITS_HAZARD` events dropped because too many were waiting |
+    | dot11.its.hazard_events_dropped | New and changed `DOT11_ITS_HAZARD` events dropped because too many were waiting; the end of an announced warning is always sent |
 
     The hazard counters count since the server started, and are 0 when warnings aren't tracked.
 
