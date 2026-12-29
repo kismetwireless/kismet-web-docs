@@ -21,7 +21,17 @@ This is not a separate data source.  Kismet decodes OCB frames from any Wi-Fi so
 
 ## Capturing
 
-OCB frames are captured with a [Linux Wi-Fi](/docs/readme/datasources/wifi-linux/) source in monitor mode, on an interface whose driver can tune 10MHz channels at 5.9GHz.  Few drivers do; see [custom channels](/docs/readme/datasources/wifi-linux/#custom--non-standard-channels).  The driver and the regulatory domain must both allow the frequencies.  10MHz channels are never found automatically, and must be listed with `channels=` or `add_channels=`; give them by frequency, since some of the channel numbers are also 4.9GHz channel numbers in Kismet.  For example, for the ITS-G5 control channel at 5900MHz:
+OCB frames are captured with a [Linux Wi-Fi](/docs/readme/datasources/wifi-linux/) source in monitor mode, on an interface whose driver can tune 10MHz channels at 5.9GHz.  Few drivers do; see [custom channels](/docs/readme/datasources/wifi-linux/#custom--non-standard-channels).  The driver and the regulatory domain must both allow the frequencies.
+
+For the European channels, add `its=eu` to the source:
+
+```
+source=wlan0:its=eu
+```
+
+The source then uses the 10MHz channels at 5860, 5870, 5880, 5890, 5900, 5910, and 5920MHz (channels 172 to 184) which the interface can tune, and stays on the ITS-G5 control channel at 5900MHz (180) unless it's told to hop.  When the driver or the regulatory domain doesn't allow the channels, the source doesn't open, and the error says what is missing.  See the [`its` option](/docs/readme/datasources/wifi-linux/#its-59ghz-vehicle-channels).
+
+Without `its=`, 10MHz channels are never found automatically, and must be listed with `channels=` or `add_channels=`; give them by frequency, since some of the channel numbers are also 4.9GHz channel numbers in Kismet:
 
 ```
 source=wlan0:channels="5900W10"
@@ -66,11 +76,14 @@ ITS stations are listed in the `phydot11_its` [device view](/docs/api/wifi_dot11
 | `its.device.undecoded_secured` | Secured packets which couldn't be read (encrypted, or other envelope forms) |
 | `its.device.forwarded_packets` | Packets of other stations the station relayed |
 | `its.device.parse_errors` | Packets whose GeoNetworking headers, or whose CAM or DENM, didn't decode (cut short, a value out of range, or a message id which doesn't belong to its port) |
+| `its.device.misplaced_cams` | CAMs whose contents were ignored, because their position is over 1km from the sender position in the same packet |
 | `its.device.cam_packets`, `denm_packets`, `mapem_packets`, `spatem_packets`, `ivim_packets`, `cpm_packets`, `vam_packets` | Packets of the station's own to the BTP ports of these messages (2001, 2002, 2003, 2004, 2006, 2009, 2018) |
 | `its.device.other_packets` | Packets of the station's own to other BTP ports, or without a BTP header |
 | `its.device.last_denm` | The newest DENM the station sent, below; absent until one decodes |
 
 The station type is taken from, in order: the basic container of the station's CAMs, a DENM the station originated itself (not one it repeats for another station), then the station type field of its GeoNetworking address.  A lower source never replaces a type from a higher one, and an unknown type never replaces a known one.
+
+A CAM carries a position of its own.  When it is over 1km from the sender position in the packet's GeoNetworking header, the station id, station type, and altitude in the CAM are ignored, and it is counted in `its.device.misplaced_cams`.  Some stacks send such CAMs, with contents which don't match the station.  The position, speed, and heading in the header are still used.
 
 `its.device.last_denm` holds:
 
@@ -114,9 +127,9 @@ A warning is `active` until it ends, as:
 | `revoked` | The station which sent it was dropped as [spoofed](#spoofing) |
 | `evicted` | The warning table was full, and it was the least recently heard |
 
-Signatures aren't checked, so any station can cancel or negate a warning; `terminated_by` shows which one did.  An ended warning is kept for a minute, so late repeats don't bring it back.  A DENM whose validity had already ended when it was sent (one replayed on the air), or whose times are more than a minute ahead of when it was heard, isn't tracked.  Each station can have started at most 32 of the warnings kept.
+Signatures aren't checked, so any station can cancel or negate a warning; `terminated_by` shows which one did.  An ended warning is kept for a minute, so late repeats don't bring it back.  A DENM whose validity had already ended when it was sent (one replayed on the air) isn't tracked, and ends the warning it updates.  A DENM whose times are more than a minute ahead of when it was heard isn't tracked either.  Each station can have started at most 32 of the warnings kept.
 
-Expiry follows the newest packet time heard, rather than the server's clock, so a replayed capture expires its warnings as it plays.  Mixing a fast pcap replay with live capture, or a source whose clock runs ahead, moves that clock to the newest packets, so the other stream's warnings end early, or as soon as they're heard.
+Expiry follows the newest packet time heard, rather than the server's clock, so a replayed capture expires its warnings as it plays.  Mixing a pcap replay with live capture moves that clock to the newest packets, so the older stream's warnings end as soon as they're heard.  Packets from a source whose clock runs ahead of the server count as heard at the server's time.
 
 The active warnings are served by [`/phy/phy80211/its/hazards.json`](/docs/api/wifi_dot11/), and each new, changed, or ended warning is sent on the [event bus](/docs/api/eventbus/) as `DOT11_ITS_HAZARD`.  A warning is `changed` when its cause, sub cause, or validity changes, or its event position moves more than 50 meters.
 
@@ -161,6 +174,10 @@ A station which later sends frames as one of these is no longer an ITS station: 
 
 The counts of both since the server started are in the [ITS status](/docs/api/wifi_dot11/) endpoint, `/phy/phy80211/its/status`, as `dot11.its.ignored_infra` and `dot11.its.revoked`.
 
+## Unsigned messages
+
+Deployed ITS-G5 stations sign their CAMs and DENMs, and receivers ignore messages which aren't signed.  With `dot11.its.alert_unsigned`, Kismet raises the [DOT11ITSUNSIGNED](/docs/readme/alerts/alerts/#dot11itsunsigned) alert once for each station which sends one.  Kismet only looks for the signed envelope; it doesn't check signatures, so a message without this alert isn't known to be genuine.
+
 ## WiGLE
 
 OCB stations aren't networks, and their addresses can be anyone's, so the WiGLE CSV log and `kismetdb_to_wiglecsv` skip OCB frames.
@@ -181,6 +198,10 @@ Decode the GeoNetworking packets in unencrypted OCB data frames, and show ITS st
 
 {{<configopt dot11.its.reported_location true false>}}
 Use the position, speed, and heading ITS stations send as their reported location (map, logs, KML and GPX).  On by default.
+{{</configopt>}}
+
+{{<configopt dot11.its.alert_unsigned true false>}}
+Raise the [DOT11ITSUNSIGNED](#unsigned-messages) alert when a station sends a CAM or DENM without a signature.  Off by default, since test sites often send everything unsigned, and stations change their address from time to time and then count as new ones.  Needs `dot11.its.decode`.
 {{</configopt>}}
 
 {{<configopt dot11.views.its true false>}}

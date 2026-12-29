@@ -398,6 +398,22 @@
     Turn the alert off in `kismet_alerts.conf` with `alert=DOT11DIRECTEDBEACON,0/min,0/sec`.
 
 -
+  name: "DOT11ITSUNSIGNED"
+  class: "Other"
+  phy: "dot11"
+  added: "after 2026-10-R1"
+  docs: |
+    An ITS-G5 station ([802.11p / ITS-G5](/docs/readme/datasources/wifi-80211p-its/)) sent a CAM or DENM without an IEEE 1609.2 signature.  Deployed stations sign their messages, so receivers ignore an unsigned one; it may come from a test or misconfigured station, or be spoofed.  The alert is raised once per station, at low severity.
+
+    This alert is off by default; turn it on in `kismet_80211.conf` or `kismet_site.conf`:
+
+    ```
+    dot11.its.alert_unsigned=true
+    ```
+
+    Test sites often send everything unsigned, and stations change their address from time to time and then count as new ones, so expect repeated alerts there.  Encrypted messages, and messages a station only relays or repeats for another one, don't count.  Kismet only looks for the signed envelope and doesn't check signatures.  The alert needs `dot11.its.decode`, and doesn't work with `dot11.hide_data`.
+
+-
   name: "DOT11KARMA"
   class: "Spoof"
   phy: "dot11"
