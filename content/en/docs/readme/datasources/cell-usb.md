@@ -147,7 +147,7 @@ On Linux, using a modem over libusb needs write access to its USB device (under 
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2c7c", MODE="0660", GROUP="kismet"
 ```
 
-After 2026-10-R1, the packaged rules also cover Telit (`1bc7`), Sierra Wireless (`1199`), SIMCom (`1e0e`), Fibocom (`2cb7`), and Novatel / Inseego (`1410`) modems, and the FM350-GL by its full USB ID.  The BandLuxe C505 isn't covered.  Qualcomm, Dell, Foxconn, and MediaTek also make devices other than modems, such as phones, keyboards, and Bluetooth and Wi-Fi adapters, so the packaged rules leave those vendors out; add a rule naming your modem's full USB ID to use one of these modems without root:
+After 2026-10-R1, the packaged rules also cover Telit (`1bc7`), Sierra Wireless (`1199`), SIMCom (`1e0e`), Fibocom (`2cb7`), and Novatel / Inseego (`1410`) modems, and the FM350-GL and BandLuxe C505 by their full USB IDs.  Qualcomm, Dell, Foxconn, and MediaTek also make devices other than modems, such as phones, keyboards, and Bluetooth and Wi-Fi adapters, so the packaged rules leave those vendors out; add a rule naming your modem's full USB ID to use one of them without root:
 
 ```
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05c6", ATTR{idProduct}=="<pid>", MODE="0660", GROUP="kismet"
