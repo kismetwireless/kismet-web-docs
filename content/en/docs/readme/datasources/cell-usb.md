@@ -37,6 +37,7 @@ The libusb method works on Linux as well.  It is used automatically for a suppor
 | Telit LM960A18 (after 2026-10-R1) | `1bc7:1040` |
 | Fibocom FM350-GL (after 2026-10-R1) | `0e8d:7127` |
 | Orbic RC400L (after 2026-10-R1) | `05c6:f622` |
+| BandLuxe C505 (after 2026-10-R1) | `1a8d:100d` |
 
 The Quectel interfaces are given their roles from Quectel's usual layout.  On the EG25-G, for instance:
 
@@ -53,6 +54,7 @@ The others have their own measured layouts:
 * **Telit LM960A18:** interface 0 is DIAG, 3 NMEA, 4 AT, and 5 the modem port (which also answers AT).  On a USB 2.0 link with hardware link power management (LPM) on, this modem can drop or hold a command sent after an idle gap, through libusb and the Linux serial driver alike; the cell AT source asks its identity commands again when the first try gets no reply.
 * **Fibocom FM350-GL:** only interface 6, its AT port, is used.  Every serial interface of this modem has the same interface class, so the log port (interface 2) and the factory META port (interface 4) are never claimed, and interface 3, which answers AT only beside the GNSS service, is left to the host driver.  This modem has no DIAG port.
 * **Orbic RC400L:** interface 2 is DIAG and interface 3 is AT.  On a hotspot running its own DIAG client (Rayhunter, for instance), leave the DIAG port to that client.
+* **BandLuxe C505:** interface 1 is DIAG, and interfaces 0 and 2 are AT.
 
 ### Other modems
 
@@ -64,9 +66,16 @@ After 2026-10-R1, other models from modem vendors (Quectel, Qualcomm, Novatel / 
 | `ff/ff/40` | AT |
 | `ff/00/40` | NMEA |
 
-Interfaces of class `ff/ff/ff` or `ff/00/00` are never used on an unlisted model, since they are DIAG, QMI, AT, a PPP port, or a vendor tool port depending on the modem.  A device from one of these vendors with none of the triples above, such as a Dell keyboard, isn't listed or opened, and MediaTek devices other than the FM350-GL aren't used at all.
+Interfaces of class `ff/ff/ff` or `ff/00/00` can be DIAG, QMI, AT, a PPP port, or a vendor tool port depending on the modem, so Kismet asks them: it sends a DIAG version request, then `AT`, and uses the port only if it gets a valid answer.  The answers are remembered until the capture tool exits.  Kismet never writes to:
 
-This widens what `usb=auto` reaches: an unlisted device from these vendors with one of these interfaces unclaimed by a host driver is now listed and probed, for instance a Qualcomm (`05c6`) device in DIAG mode, which can include a phone with its diagnostic port enabled.  Use `usb=off` to keep the cell sources to host serial ports.
+* a port which a host driver or another program is using;
+* an interface which looks like QMI;
+* a device with only one interface, or with a Bluetooth interface;
+* a Dell or Foxconn device, unless something else about it shows that it is a modem.
+
+A silent port takes up to 1.2 seconds to ask, and looking for modems up to about 5 seconds in all.  Listed models are never asked.  MediaTek devices other than the FM350-GL aren't used at all.
+
+This widens what `usb=auto` reaches: an unlisted device from these vendors with a serial interface unclaimed by a host driver is now listed and probed, for instance a Qualcomm (`05c6`) device in DIAG mode, which can include a phone with its diagnostic port enabled.  Use `usb=off` to keep the cell sources to host serial ports.
 
 Which of these modems the cell sources can survey is listed under the [cell AT supported hardware](/docs/readme/datasources/cell-at/#supported-hardware).
 
@@ -122,6 +131,8 @@ Quectel EC25 / EG25-G
 | `--link-prefix PREFIX` | the symlink name prefix (default: `modem`) |
 | `--verbose` | report traffic counts |
 
+After 2026-10-R1, a second port with the same role has its interface number added to the link name, such as `modem-at-2`.  On an unlisted model, opening the modem asks its ports as described in [other modems](#other-modems); `--list` never writes to a device.
+
 `kismet_usbserial` claims every serial interface of the modem, so the Kismet cell sources can't reach it over libusb while it runs; stop it before using the modem in Kismet.
 
 ## Compiling
@@ -136,7 +147,7 @@ On Linux, using a modem over libusb needs write access to its USB device (under 
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2c7c", MODE="0660", GROUP="kismet"
 ```
 
-After 2026-10-R1, the packaged rules also cover Telit (`1bc7`), Sierra Wireless (`1199`), SIMCom (`1e0e`), Fibocom (`2cb7`), and Novatel / Inseego (`1410`) modems, and the FM350-GL by its full USB ID.  Qualcomm, Dell, Foxconn, and MediaTek also make devices other than modems, such as phones, keyboards, and Bluetooth and Wi-Fi adapters, so the packaged rules leave those vendors out; add a rule naming your modem's full USB ID to use one of them without root:
+After 2026-10-R1, the packaged rules also cover Telit (`1bc7`), Sierra Wireless (`1199`), SIMCom (`1e0e`), Fibocom (`2cb7`), and Novatel / Inseego (`1410`) modems, and the FM350-GL by its full USB ID.  The BandLuxe C505 isn't covered.  Qualcomm, Dell, Foxconn, and MediaTek also make devices other than modems, such as phones, keyboards, and Bluetooth and Wi-Fi adapters, so the packaged rules leave those vendors out; add a rule naming your modem's full USB ID to use one of these modems without root:
 
 ```
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05c6", ATTR{idProduct}=="<pid>", MODE="0660", GROUP="kismet"

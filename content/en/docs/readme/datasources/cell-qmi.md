@@ -66,6 +66,8 @@ Each poll reads the modem's system info, cell location and signal info:
 
 EARFCNs above 65535 (band 65 and others) wrap in the modem's 16-bit fields; the source only reports an EARFCN that a 32-bit field confirms, and leaves out a neighbor it can't identify.
 
+When three polls in a row give neither a cell nor "no service", the source says why once in the Kismet messages.  Old firmware, such as on MDM9600 modems, doesn't have the requests this source needs, and no cell can be read from it.
+
 ## QMI source parameters
 
 | option | default | |

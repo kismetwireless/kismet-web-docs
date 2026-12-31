@@ -67,7 +67,7 @@ The AT source supports Quectel, Telit, and Fibocom modems through their engineer
 * **Fibocom FM350-GL** (5G NR and LTE, MediaTek T700): after 2026-10-R1, serving and neighbor cells, LTE and NR, from `AT+GTCCINFO?`, with the LTE serving cell's SNR.  These modems have no full band scan.  Other Fibocom modems are used if they answer `AT+GTCCINFO?`; the Dell-packaged FM101-GL doesn't.
 * **Fibocom L850-GL and L860-GL** (LTE, Intel XMM 7360 / 7560): after 2026-10-R1, the serving and neighbor LTE cells from Intel's `AT+XMCI=1` survey, with each cell's PCI, channel, RSRP, RSRQ, and SNR.  Other modems on Intel XMM chips are used if they answer `AT+XMCI=1` with cell rows.  These modems have no full band scan.
 
-The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.  After 2026-10-R1, the older Sierra Wireless modules on MDM9x15 and MDM9x30 chips (EM7305, EM7355, EM7455, MC7455) report the LTE serving cell from `AT!GSTATUS?` with its RSRP, RSRQ, and bandwidth; while one of them is camped on GSM or WCDMA, no cell is reported.
+The source also recognizes Sierra Wireless (EM9190, EM9291), SIMCom (SIM8202G-M2), and Orbic (RC400L) modems.  After 2026-10-R1, the older Sierra Wireless modules on MDM9x15 and MDM9x30 chips (EM7305, EM7355, EM7455, MC7455) report the LTE serving cell from `AT!GSTATUS?` with its RSRP, RSRQ, and bandwidth; while one of them is camped on GSM or WCDMA, no cell is reported.  The Netgear AirCard 791L and Nighthawk MR1100, which use the same command, report the LTE serving cell too.
 
 A modem with no vendor survey command is polled with the standard 3GPP reads (`AT+C5GREG?`, `AT+CEREG?`, `AT+CGREG?`, `AT+CREG?`, `AT+COPS?`, `AT+CESQ`, and `AT+CSQ`).  After 2026-10-R1, the first poll tests each of these but `AT+COPS?` once, and leaves out of later polls the ones the modem answers with `ERROR`, naming them in one status message.  A timeout or empty reply keeps the command.  After 2026-10-R1, such a modem opens as long as it answers at least one of the registration tests (`AT+C5GREG=?`, `AT+CEREG=?`, `AT+CGREG=?`, or `AT+CREG=?`).
 
@@ -92,6 +92,7 @@ Modems are identified by their manufacturer (`AT+CGMI`), and the commands each o
 * **RM520N-GL:** band configuration uses `AT+QNWPREFCFG`; `AT+QCFG="band"` returns an error on this firmware.
 * **Telit LM960:** `AT#CSURVC` is used for the full scan; `AT#CSURV` is broken on the Generic and TMUS firmware.
 * **FM350-GL:** every serial port has the same interface class, so the log port (interface 2) and the factory META port (interface 4) are skipped by number and never probed.
+* **Pantech UML290** (after 2026-10-R1): reading the clock can reset this modem, and reading the SIM's IMSI stops its AT port, so Kismet sends it neither command, and its log has no modem clock records.
 
 ## Adding the source
 
@@ -139,7 +140,9 @@ The source type is `cellat`.  Multiple modems can be used at once; each runs in 
 
 The source scans the serial ports for the modem with the matching IMEI.  On Linux, only ports bound to a cellular serial driver (`option`, `qcserial`, `sierra`, or `cdc_acm` on a cellular vendor ID) are opened, and the DIAG and NMEA ports of known modems are skipped; a USB-UART bridge, GPS, or other serial device is never probed.  On a Quectel modem the AT port is usually the third interface (`ttyUSB2` when it is the only modem).
 
-To use a specific port, set `atport=`; the IMEI is still checked, and a mismatch fails the open.  The `CELLAT_EXTRA_PORTS` and `CELLAT_SCAN_PORTS` environment variables add ports to the scan, or replace the scanned ports, as a space-separated list of paths or globs.  A port named in either is probed even if it doesn't look like a modem, which is needed for a modem behind a USB-UART bridge, or one reached over the network through a pty:
+After 2026-10-R1, when another cell source is probing a port during the scan, the source waits up to 5 seconds for it instead of failing its first open, so several cell sources can start together.
+
+To use a specific port, set `atport=`; the IMEI is still checked, and a mismatch fails the open.  After 2026-10-R1, a port named this way has 1 second to answer the first command, instead of the 150 ms a scanned port gets; use `atport=` for a modem which is slow to answer.  The `CELLAT_EXTRA_PORTS` and `CELLAT_SCAN_PORTS` environment variables add ports to the scan, or replace the scanned ports, as a space-separated list of paths or globs.  A port named in either is probed even if it doesn't look like a modem, which is needed for a modem behind a USB-UART bridge, or one reached over the network through a pty:
 
 ```bash
 $ socat PTY,raw,echo=0,link=/tmp/modem-at TCP:192.0.2.1:5555 &
@@ -233,7 +236,7 @@ A modem normally picks its own band and radio technology (RAT).  With `bandlock=
 | `NR-n<n>` | NR band *n* only, such as `NR-n41` |
 | `LTE-B<n>+<m>...` | exactly that set of LTE bands, such as `LTE-B2+4+12+66` |
 
-Quectel modems support all of these (`AT+QNWPREFCFG`; the EG25-G and EC2x use `AT+QCFG` and support `AUTO`, `LTE`, and the LTE bands).  Sierra, Telit, and SIMCom modems support only the `AUTO`, `LTE`, and `NR5G` RAT locks, where the modem lists them.  Only bands the modem had enabled can be locked.
+Quectel modems support all of these (`AT+QNWPREFCFG`; the EG25-G and EC2x use `AT+QCFG` and support `AUTO`, `LTE`, and the LTE bands).  Sierra, Telit, and SIMCom modems support only the `AUTO`, `LTE`, and `NR5G` RAT locks, where the modem lists them.  After 2026-10-R1, SIMCom modems which list their bands with `AT+CSYSSEL` (measured on the SIM8202G-M2) also support the LTE and NR band locks and band sets.  Only bands the modem had enabled can be locked.
 
 The lock is set like a Wi-Fi channel: lock the source to a channel in the web UI or the datasource API, set `channel=LTE-B66` in the source definition to lock at open, or hop between locks to step through bands.  Each lock re-registers the modem, which costs a few seconds without service, so the web UI won't hop faster than one lock every 5 seconds.  The source is never hopped automatically, even when global channel hopping is on.
 
@@ -241,7 +244,8 @@ The lock is set like a Wi-Fi channel: lock the source to a channel in the web UI
 
 * Nothing is written when the source opens.
 * Before the first lock, the settings as found are saved to `~/.kismet/cellat-lock-<imei>.state` in the home directory of the user running the capture tool.  If this file can't be written, locking is refused.  After 2026-10-R1, when `$HOME` is unset, as for a systemd service without `User=`, the home directory is taken from the password database, the same way the Kismet server finds its own `~/.kismet`.
-* Setting `AUTO`, or closing the source, restores the saved settings and removes the file.
+* Setting `AUTO`, or closing the source, restores the saved settings and removes the file.  After 2026-10-R1, the file is kept until the modem has accepted every setting.
+* After 2026-10-R1, if a lock fails partway, or the modem doesn't answer, the lock is shown as unknown (`?` in the source's data) until the next lock or `AUTO`.
 * If the capture tool was killed with a lock in place, the next open of that modem restores the settings from the file, even with `bandlock=false`.
 
 ## Modem GNSS
