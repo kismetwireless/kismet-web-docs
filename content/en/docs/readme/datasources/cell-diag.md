@@ -61,7 +61,7 @@ If the DIAG port can't be found, name it with `diagport=`; if the AT port can't 
 source=celldiag-<imei>:atport=/dev/mhi_DUN,diagport=/dev/mhi_DIAG
 ```
 
-After 2026-10-R1, a `celldiag-<imei>` source with a ttyUSB `diagport=` looks for its IMEI only on that modem's own ports, so it never sends `AT` to another modem on the host.  If the IMEI isn't found there, for example because a paired `cellat` source holds the AT port, the source opens on the named DIAG port without AT identity.
+After 2026-10-R1, a `celldiag-<imei>` source with a ttyUSB `diagport=` looks for its IMEI only on that modem's own ports, so it never sends `AT` to another modem on the host.  If the `diagport=` port doesn't exist, the open fails and no modem is asked.  If the IMEI isn't found there, for example because a paired `cellat` source holds the AT port, the source opens on the named DIAG port without AT identity.
 
 The `CELLDIAG_SCAN_PORTS` environment variable replaces the set of ports scanned for the AT port, as a space-separated list of paths or globs.
 
@@ -227,6 +227,16 @@ After 2026-10-R1, a replay which has read its file to the end stays open and idl
 A FIFO is never finished: when its writer closes, a frame it left partial is ended there, and the source waits for the next writer and keeps reading.  `celldiag_replay_ndjson`, which prints what a replay decodes, needs a regular file and refuses a FIFO; its `--ts` option adds each row's time.
 
 After 2026-10-R1, cell observations and security events from a replay carry the time the modem recorded them, taken from the modem's own clock, not the time the file was read; a modem which never got the time from the network records times starting in 1980.  The modem's GPS position is attached only to rows recorded up to 30 seconds after the fix.
+{{</configopt>}}
+
+{{<configopt replaygps "id-gps.ndjson">}}
+Added after 2026-10-R1.  With `replay=`, place the replayed rows from the positions a rayhunter recorder saved beside its capture.  A rayhunter `.qmdl` file is a raw capture `replay=` can read (decompress a `.gz` first), and its positions are in `<id>-gps.ndjson`:
+
+```
+source=celldiag-<imei>:replay=<id>.qmdl,replaygps=<id>-gps.ndjson
+```
+
+The two files are joined by the modem's clock.  A row between two fixes gets a position between them, a row with only one fix within 30 seconds gets that position, and any other row falls back to the modem's own GPS position, if the capture has one.  The positions have no altitude.  As for `replay=`, a source on the Kismet server itself names a file in the Kismet log directory, without a path.
 {{</configopt>}}
 
 {{<configopt stats_interval seconds>}}

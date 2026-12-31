@@ -38,6 +38,7 @@ The libusb method works on Linux as well.  It is used automatically for a suppor
 | Fibocom FM350-GL (after 2026-10-R1) | `0e8d:7127` |
 | Orbic RC400L (after 2026-10-R1) | `05c6:f622` |
 | BandLuxe C505 (after 2026-10-R1) | `1a8d:100d` |
+| Qualcomm `90f0` modems, such as the Wistron 81UMV91M21 (after 2026-10-R1) | `05c6:90f0` |
 
 The Quectel interfaces are given their roles from Quectel's usual layout.  On the EG25-G, for instance:
 
@@ -55,6 +56,7 @@ The others have their own measured layouts:
 * **Fibocom FM350-GL:** only interface 6, its AT port, is used.  Every serial interface of this modem has the same interface class, so the log port (interface 2) and the factory META port (interface 4) are never claimed, and interface 3, which answers AT only beside the GNSS service, is left to the host driver.  This modem has no DIAG port.
 * **Orbic RC400L:** interface 2 is DIAG and interface 3 is AT.  On a hotspot running its own DIAG client (Rayhunter, for instance), leave the DIAG port to that client.
 * **BandLuxe C505:** interface 1 is DIAG, and interfaces 0 and 2 are AT.
+* **Qualcomm `90f0`:** interface 4 is DIAG and interface 5 is AT.
 
 ### Other modems
 
